@@ -6,6 +6,7 @@ extends Node3D
 
 signal arma_cambiada(indice: int, nombre: String)
 signal golpe_confirmado(critico: bool)
+signal enemigo_abatido
 signal parry_logrado
 
 const CAPA_ENEMIGO := 2
@@ -47,9 +48,12 @@ func _ready() -> void:
 func _mostrar_modelo() -> void:
 	# Puno y cuchillo siguen siendo del visor; las de fuego van en la mano
 	# del personaje, asi que el visor se apaga cuando toca una de esas.
-	var en_mano := brazos != null and actual >= 2
+	# Con los brazos de verdad puestos, las cajas de relleno solo hacen
+	# falta para el cuchillo, que aun no tiene modelo. El puno es la
+	# propia mano.
+	var propia := brazos != null and actual != 1
 	for i in range(modelos.size()):
-		modelos[i].visible = (i == actual) and not en_mano
+		modelos[i].visible = (i == actual) and not propia
 	if brazos != null:
 		brazos.mostrar_arma(actual)
 
@@ -275,8 +279,12 @@ func _aplicar(golpe: Dictionary, dano: int, a: DatosArma, dir: Vector3) -> void:
 		objetivo = tocado.get_parent()
 		dano = int(dano * a.multiplicador_critico)
 	if objetivo != null and objetivo.has_method("recibir_dano"):
+		var vivo_antes: bool = not objetivo.get("muerto") if objetivo.has_method("get") else true
 		objetivo.recibir_dano(dano, dir * a.empuje)
-		golpe_confirmado.emit(critico)
+		if vivo_antes and objetivo.get("muerto") == true:
+			enemigo_abatido.emit()
+		else:
+			golpe_confirmado.emit(critico)
 
 
 func _desviar(base: Vector3, grados: float) -> Vector3:

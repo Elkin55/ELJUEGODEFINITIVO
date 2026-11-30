@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud_fps.gd" id="1_s"]
+[ext_resource type="Script" path="res://scripts/panel_armas.gd" id="2_p"]
+[ext_resource type="Script" path="res://scripts/hitmarker.gd" id="3_hm"]
 
 [node name="HudFPS" type="CanvasLayer"]
 script = ExtResource("1_s")
@@ -36,6 +38,14 @@ offset_bottom = 11.0
 mouse_filter = 2
 color = Color(0, 1, 0.9, 0.85)
 
+[node name="Hitmarker" type="Control" parent="Mira"]
+offset_left = -70.0
+offset_top = -70.0
+offset_right = 70.0
+offset_bottom = 70.0
+mouse_filter = 2
+script = ExtResource("3_hm")
+
 [node name="Marca" type="Label" parent="Mira"]
 offset_left = -130.0
 offset_top = 26.0
@@ -45,6 +55,36 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
+
+[node name="Arsenal" type="Control" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = -300.0
+offset_right = 290.0
+offset_bottom = -130.0
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Silueta" type="Control" parent="Arsenal"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -42.0
+mouse_filter = 2
+script = ExtResource("2_p")
+
+[node name="Ranuras" type="HBoxContainer" parent="Arsenal"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
 
 [node name="Vida" type="Control" parent="."]
 anchors_preset = 2

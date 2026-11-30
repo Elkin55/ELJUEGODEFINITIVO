@@ -7,7 +7,9 @@ const MENU := "res://escenas/MenuInicio.tscn"
 
 @onready var caja: Control = $Caja
 @onready var reanudar: Button = $Caja/Centro/Reanudar
+@onready var ajustes: Button = $Caja/Centro/Ajustes
 @onready var salir: Button = $Caja/Centro/Salir
+@onready var panel: Control = $Opciones
 
 var pausado := false
 
@@ -17,9 +19,13 @@ func _ready() -> void:
 	caja.visible = false
 	reanudar.pressed.connect(_reanudar)
 	salir.pressed.connect(_salir)
+	ajustes.pressed.connect(func(): panel.abrir())
+	panel.cerrado.connect(func(): reanudar.grab_focus())
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if panel.visible:
+		return          # el panel de ajustes se cierra solo con ESC
 	if e.is_action_pressed("menu"):
 		get_viewport().set_input_as_handled()
 		if pausado:

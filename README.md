@@ -37,7 +37,14 @@ Crítico ×2 al dar en la cabeza (×2.5 con el cuchillo).
 | Q | Lanzar el cuchillo |
 | R | Recargar |
 | T | Inspeccionar el arma |
-| ESC | Pausa y salir al menú |
+| Espacio (en el aire) | Doble salto |
+| ESC | Pausa, ajustes y salir al menú |
+
+## Ajustes
+
+Desde la pausa: sensibilidad del ratón, suavizado, campo de visión,
+balanceo de cámara, sacudida, volumen e invertir el eje Y. Se guardan
+solos en `user://ajustes.cfg`.
 
 ## Estructura
 

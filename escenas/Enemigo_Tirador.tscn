@@ -1,0 +1,44 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemigo_fps.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://modelos/enemigos/Character_Monster.fbx" id="2_m"]
+[ext_resource type="PackedScene" path="res://escenas/ProyectilEnemigo.tscn" id="3_p"]
+
+[sub_resource type="CapsuleShape3D" id="Cuerpo"]
+radius = 0.42
+height = 1.9
+
+[sub_resource type="SphereShape3D" id="Craneo"]
+radius = 0.32
+
+[node name="Enemigo" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_s")
+vida_maxima = 70
+velocidad = 4.5
+distancia_golpe = 15.0
+distancia_minima = 8.0
+dano = 9
+cadencia = 2.4
+dispara = true
+proyectil = ExtResource("3_p")
+color_neon = Color(0.25, 0.85, 1, 1)
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Cuerpo")
+
+[node name="Modelo" type="Node3D" parent="."]
+
+[node name="Malla" parent="Modelo" instance=ExtResource("2_m")]
+
+[node name="Cabeza" type="Area3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+monitorable = true
+monitoring = false
+
+[node name="Forma" type="CollisionShape3D" parent="Cabeza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0)
+shape = SubResource("Craneo")

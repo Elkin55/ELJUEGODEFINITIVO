@@ -15,6 +15,10 @@ run/main_scene="res://escenas/MenuInicio.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Opciones="*uid://cmkggjm6jt4yu"
+
 [display]
 
 window/size/viewport_width=1600

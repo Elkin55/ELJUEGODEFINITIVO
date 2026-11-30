@@ -7,7 +7,7 @@ extends CharacterBody3D
 
 signal vida_cambiada(actual: int, maxima: int)
 signal murio
-signal aviso(texto: String)
+signal salto_doble
 
 @export_group("Movimiento")
 @export var velocidad_suelo := 11.0
@@ -19,6 +19,8 @@ signal aviso(texto: String)
 @export var gravedad := 30.0
 @export var margen_coyote := 0.12
 @export var margen_salto := 0.14
+@export var saltos_extra := 1          ## saltos en el aire (doble salto)
+@export var fuerza_salto_aire := 1.35  ## el segundo salto sube mas que el primero
 
 @export_group("Deslizamiento")
 @export var velocidad_desliz := 17.0
@@ -57,6 +59,7 @@ var sin_dano := 0.0
 
 var coyote := 0.0
 var salto_guardado := 0.0
+var saltos_aire := 0
 var deslizando := false
 var desliz_restante := 0.0
 var inclinacion := 0.0
@@ -65,6 +68,10 @@ var bobeo := 0.0
 
 func _ready() -> void:
 	add_to_group("jugador")
+	var o := get_node_or_null("/root/Opciones")
+	if o != null:
+		camara.fov = o.fov
+		balanceo = 0.035 * o.balanceo_camara
 	vida = vida_maxima
 	dash_cargas = dash_cargas_max
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -73,8 +80,15 @@ func _ready() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-e.relative.x * sensibilidad)
-		cabeza.rotation.x = clampf(cabeza.rotation.x - e.relative.y * sensibilidad, -1.5, 1.5)
+		var s := sensibilidad
+		var invertida := 1.0
+		if Engine.has_singleton("Opciones") or get_node_or_null("/root/Opciones") != null:
+			var o := get_node("/root/Opciones")
+			s = o.sensibilidad_real()
+			invertida = -1.0 if o.invertir_y else 1.0
+		rotate_y(-e.relative.x * s)
+		cabeza.rotation.x = clampf(
+			cabeza.rotation.x - e.relative.y * s * invertida, -1.5, 1.5)
 	elif e.is_action_pressed("liberar_raton"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
@@ -100,6 +114,7 @@ func _physics_process(p: float) -> void:
 
 	if is_on_floor():
 		coyote = margen_coyote
+		saltos_aire = saltos_extra
 		if Input.is_action_just_pressed("deslizar") and not deslizando:
 			_empezar_deslizamiento()
 		if deslizando:
@@ -118,6 +133,21 @@ func _physics_process(p: float) -> void:
 		coyote = 0.0
 		if deslizando:
 			_terminar_deslizamiento()
+	elif salto_guardado > 0.0 and saltos_aire > 0:
+		# Doble salto: el segundo borra la caida en vez de sumarse a
+		# ella, asi sirve igual aunque lo uses ya cayendo.
+		velocity.y = fuerza_salto * fuerza_salto_aire
+		saltos_aire -= 1
+		salto_guardado = 0.0
+		salto_doble.emit()
+		# Si vas pulsando una direccion, el salto la obedece: es lo que
+		# hace que encadenar saltos se sienta agil y no a trompicones.
+		if dir != Vector3.ZERO:
+			var plano := Vector3(velocity.x, 0.0, velocity.z)
+			var deseado := dir * maxf(plano.length(), velocidad_suelo * 0.75)
+			plano = plano.lerp(deseado, 0.55)
+			velocity.x = plano.x
+			velocity.z = plano.z
 
 	move_and_slide()
 	_camara_efectos(p, eje.x)

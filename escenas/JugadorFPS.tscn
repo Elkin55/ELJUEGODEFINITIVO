@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/jugador_fps.gd" id="1_s"]
 [ext_resource type="Script" path="res://scripts/armas/arsenal.gd" id="2_a"]
 [ext_resource type="PackedScene" path="res://escenas/CuchilloVolador.tscn" id="3_c"]
-[ext_resource type="PackedScene" uid="uid://boqagia6nq3jq" path="res://modelos/Player_Arms.glb" id="4_mod"]
+[ext_resource type="PackedScene" uid="uid://dj0b6x2r83kna" path="res://modelos/arms_rig.glb" id="4_mod"]
 [ext_resource type="Script" path="res://scripts/armas/brazos_fps.gd" id="5_br"]
 
 [sub_resource type="CapsuleShape3D" id="Cuerpo"]

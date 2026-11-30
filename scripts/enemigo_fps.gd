@@ -19,6 +19,8 @@ signal murio(enemigo: Node3D)
 @export var altura_objetivo := 1.85
 @export var proyectil: PackedScene
 @export var dispara := false
+@export var color_neon := Color(0.95, 0.15, 0.55)
+@export var distancia_minima := 0.0   ## los tiradores guardan distancia
 
 @onready var modelo: Node3D = $Modelo
 @onready var colision: CollisionShape3D = $Colision
@@ -59,7 +61,7 @@ func _pintar() -> void:
 	material_base.rim = 1.0
 	material_base.rim_tint = 0.9
 	material_base.emission_enabled = true
-	material_base.emission = Color(0.95, 0.15, 0.55)
+	material_base.emission = color_neon
 	material_base.emission_energy_multiplier = 0.22
 	_aplicar_material(modelo)
 
@@ -78,7 +80,7 @@ func _destellar(color: Color, fuerza: float) -> void:
 	material_base.emission_energy_multiplier = fuerza
 	await get_tree().create_timer(0.09).timeout
 	if material_base != null:
-		material_base.emission = Color(0.95, 0.15, 0.55)
+		material_base.emission = color_neon
 		material_base.emission_energy_multiplier = 0.22
 
 
@@ -163,6 +165,16 @@ func _physics_process(p: float) -> void:
 					velocity.y = fuerza_salto
 			else:
 				atasco = 0.0
+		elif d < distancia_minima:
+			# Los tiradores no se dejan abrazar: retroceden mientras
+			# siguen disparando, y eso es lo que te obliga a moverte.
+			var huida := Vector3(velocity.x, 0.0, velocity.z)
+			huida = huida.move_toward(-dir * velocidad * 0.8, aceleracion * p)
+			velocity.x = huida.x
+			velocity.z = huida.z
+			moviendo = true
+			if espera <= 0.0:
+				_atacar()
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, aceleracion * p)
 			velocity.z = move_toward(velocity.z, 0.0, aceleracion * p)

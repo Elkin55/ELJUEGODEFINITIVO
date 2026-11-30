@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://2vlr3a6lb33x" path="res://scripts/oleadas.gd" id="4_ol"]
 [ext_resource type="PackedScene" path="res://escenas/Enemigo_Killer.tscn" id="5_ene"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="6_pau"]
+[ext_resource type="PackedScene" path="res://escenas/Enemigo_Tirador.tscn" id="7_tir"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -47,6 +48,7 @@ shadow_enabled = true
 [node name="Oleadas" type="Node3D" parent="." unique_id=1568957887]
 script = ExtResource("4_ol")
 escena_enemigo = ExtResource("5_ene")
+escena_tirador = ExtResource("7_tir")
 
 [node name="Jugador" parent="." unique_id=1188779517 instance=ExtResource("2_jug")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)

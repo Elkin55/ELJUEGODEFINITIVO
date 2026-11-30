@@ -8,6 +8,10 @@ signal oleada_empezo(numero: int)
 signal arena_superada
 
 @export var escena_enemigo: PackedScene
+@export var escena_tirador: PackedScene
+## A partir de que oleada aparecen tiradores, y cuantos de cada tanda.
+@export var oleada_tiradores := 2
+@export var parte_tiradores := 0.35
 @export var oleadas := 5
 @export var enemigos_base := 3
 @export var enemigos_por_oleada := 2
@@ -50,8 +54,15 @@ func _siguiente_oleada() -> void:
 			return
 
 
-func _aparecer(punto: Vector3, _indice: int) -> void:
-	var e := escena_enemigo.instantiate()
+func _aparecer(punto: Vector3, indice: int) -> void:
+	# Mezcla: a partir de cierta oleada, parte de la tanda son tiradores,
+	# que es lo que te obliga a no quedarte quieto pegando.
+	var escena := escena_enemigo
+	var cada: int = maxi(2, int(round(1.0 / maxf(parte_tiradores, 0.05))))
+	if escena_tirador != null and oleada_actual >= oleada_tiradores \
+			and indice % cada == cada - 1:
+		escena = escena_tirador
+	var e := escena.instantiate()
 	add_child(e)
 	var desvio := Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(-0.9, 0.9))
 	e.global_position = punto + desvio
