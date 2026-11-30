@@ -4,6 +4,10 @@
 [ext_resource type="PackedScene" uid="uid://bf7vq5estjupw" path="res://escenas/Jugador.tscn" id="2_jugador"]
 [ext_resource type="PackedScene" path="res://escenas/Hud.tscn" id="3_6y2t7"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="4_pausa"]
+[ext_resource type="Script" path="res://scripts/gestor_paquetes.gd" id="5_gestor"]
+[ext_resource type="PackedScene" path="res://escenas/Paquete.tscn" id="6_paquete"]
+[ext_resource type="PackedScene" path="res://escenas/CompuertaPaquetes.tscn" id="7_compuerta"]
+[ext_resource type="PackedScene" path="res://escenas/Enemigo.tscn" id="8_enemigo"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -53,3 +57,46 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.2, 3)
 [node name="Hud" parent="." unique_id=315146994 instance=ExtResource("3_6y2t7")]
 
 [node name="Pausa" parent="." instance=ExtResource("4_pausa")]
+
+[node name="GestorPaquetes" type="Node3D" parent="."]
+script = ExtResource("5_gestor")
+escena_paquete = ExtResource("6_paquete")
+escena_enemigo = ExtResource("8_enemigo")
+
+[node name="Compuertas" type="Node3D" parent="."]
+
+[node name="Compuerta_Datos" parent="Compuertas" instance=ExtResource("7_compuerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.6, 0, 3.4)
+tipo_aceptado = 0
+nombre_compuerta = "DATOS"
+color_compuerta = Color(0, 0.9, 1, 1)
+creditos_base = 25
+tamano_zona = Vector3(2.4, 2.2, 2.4)
+mostrar_arco = false
+
+[node name="Compuerta_Cuarentena" parent="Compuertas" instance=ExtResource("7_compuerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0, 3.2)
+tipo_aceptado = 1
+nombre_compuerta = "MALWARE"
+color_compuerta = Color(1, 0.18, 0.3, 1)
+creditos_base = 30
+tamano_zona = Vector3(2.8, 2.2, 2.8)
+mostrar_arco = false
+
+[node name="Compuerta_Cifrado" parent="Compuertas" instance=ExtResource("7_compuerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 0, -3.4)
+tipo_aceptado = 2
+nombre_compuerta = "CIFRADO"
+color_compuerta = Color(1, 0.78, 0.12, 1)
+creditos_base = 35
+tamano_zona = Vector3(2.4, 2.2, 2.4)
+mostrar_arco = true
+
+[node name="Compuerta_Prioridad" parent="Compuertas" instance=ExtResource("7_compuerta")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 0, -3.4)
+tipo_aceptado = 3
+nombre_compuerta = "PRIORIDAD"
+color_compuerta = Color(0.18, 1, 0.48, 1)
+creditos_base = 40
+tamano_zona = Vector3(2.4, 2.2, 2.4)
+mostrar_arco = true

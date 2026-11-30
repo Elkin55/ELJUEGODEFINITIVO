@@ -32,6 +32,10 @@ signal murio
 @export var ventana_combo := 0.55
 @export var empuje_golpe := 4.5
 
+# --- paquetes ---
+@export_group("Paquetes")
+@export var radio_agarre := 2.6
+
 @onready var modelo: Node3D = $Modelo
 @onready var anim: AnimationPlayer = $Modelo/AnimationPlayer
 @onready var pivote_camara: Node3D = $PivoteCamara
@@ -49,6 +53,7 @@ var atacando := false
 var combo := 0
 var combo_reloj := 0.0
 var encadenar := false
+var paquete_cargado: Node3D = null
 
 const COMBO_ANIMS := ["Accionar", "Agarrar", "Extintor"]
 const SENS_RATON := 0.0022
@@ -76,6 +81,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif evento is InputEventMouseButton and evento.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == KEY_E:
+		_interactuar_paquete()
 
 
 func _physics_process(paso: float) -> void:
@@ -234,15 +241,73 @@ func curar(cantidad: int) -> void:
 	vida_cambiada.emit(vida, vida_maxima)
 
 
+# --------------------------------------------------------------- paquetes
+func _interactuar_paquete() -> void:
+	if paquete_cargado != null and not is_instance_valid(paquete_cargado):
+		paquete_cargado = null
+
+	if paquete_cargado != null:
+		for comp in get_tree().get_nodes_in_group("compuertas"):
+			if comp is Node3D and global_position.distance_to((comp as Node3D).global_position) <= 2.6:
+				if comp.has_method("intentar_entregar_desde") and comp.intentar_entregar_desde(self):
+					return
+		var frente := modelo.global_transform.basis.z
+		frente.y = 0.0
+		var pos_suelta := global_position + frente.normalized() * 0.9 + Vector3(0.0, 0.25, 0.0)
+		if paquete_cargado.has_method("soltar"):
+			paquete_cargado.soltar(pos_suelta)
+		paquete_cargado = null
+		_reproducir("Soltar", 0.08, 1.4)
+		return
+
+	var mejor: Node3D = null
+	var mejor_dist := radio_agarre
+	for nodo in get_tree().get_nodes_in_group("paquetes"):
+		if not (nodo is Node3D):
+			continue
+		if int(nodo.get("estado")) == 1:
+			continue
+		var d := global_position.distance_to((nodo as Node3D).global_position)
+		if d < mejor_dist:
+			mejor_dist = d
+			mejor = nodo as Node3D
+
+	if mejor != null and mejor.has_method("recoger"):
+		mejor.recoger(self)
+		paquete_cargado = mejor
+		_reproducir("Agarrar", 0.06, 1.5)
+
+
+func obtener_posicion_carga() -> Vector3:
+	var frente := modelo.global_transform.basis.z
+	frente.y = 0.0
+	if frente.length_squared() > 0.001:
+		frente = frente.normalized()
+	return global_position + Vector3(0.0, 1.15, 0.0) + frente * 0.65
+
+
+func entregar_paquete_cargado() -> Node:
+	if paquete_cargado == null or not is_instance_valid(paquete_cargado):
+		paquete_cargado = null
+		return null
+	var entregado := paquete_cargado
+	paquete_cargado = null
+	_reproducir("Soltar", 0.06, 1.6)
+	return entregado
+
+
 # --------------------------------------------------------------- animaciones
 func _animar() -> void:
 	if atacando or dash_restante > 0.0:
 		return
+	var cargando := paquete_cargado != null and is_instance_valid(paquete_cargado)
 	var plano := Vector3(velocity.x, 0.0, velocity.z).length()
 	if plano > 0.6:
-		_reproducir("Correr", 0.12, clampf(plano / velocidad, 0.7, 1.5))
+		var anim_mov := "CorrerCargando" if cargando and anim.has_animation("CorrerCargando") else "Correr"
+		_reproducir(anim_mov, 0.12, clampf(plano / velocidad, 0.7, 1.5))
 	else:
-		_reproducir("Idle", 0.2, 1.0)
+		var anim_quieto := "CargarIdle" if cargando and anim.has_animation("CargarIdle") else "Idle"
+		_reproducir(anim_quieto, 0.2, 1.0)
 
 
 func _reproducir(nombre: String, mezcla := 0.1, escala := 1.0) -> void:

@@ -1,0 +1,57 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/compuerta_paquetes.gd" id="1_compuerta"]
+
+[sub_resource type="BoxShape3D" id="ZonaEntregaShape"]
+size = Vector3(2.4, 2.2, 2.4)
+
+[sub_resource type="BoxMesh" id="PlataformaMesh"]
+size = Vector3(2.1, 0.08, 2.1)
+
+[sub_resource type="BoxMesh" id="PilarArcoMesh"]
+size = Vector3(0.22, 2.2, 0.28)
+
+[sub_resource type="BoxMesh" id="DintelArcoMesh"]
+size = Vector3(2.3, 0.24, 0.34)
+
+[node name="CompuertaPaquetes" type="Node3D"]
+script = ExtResource("1_compuerta")
+
+[node name="ZonaEntrega" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 1
+
+[node name="Forma" type="CollisionShape3D" parent="ZonaEntrega"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("ZonaEntregaShape")
+
+[node name="Plataforma" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+mesh = SubResource("PlataformaMesh")
+
+[node name="Arco" type="Node3D" parent="."]
+
+[node name="PilarIzq" type="MeshInstance3D" parent="Arco"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.04, 1.1, 0)
+mesh = SubResource("PilarArcoMesh")
+
+[node name="PilarDer" type="MeshInstance3D" parent="Arco"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.1, 0)
+mesh = SubResource("PilarArcoMesh")
+
+[node name="Dintel" type="MeshInstance3D" parent="Arco"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.22, 0)
+mesh = SubResource("DintelArcoMesh")
+
+[node name="Etiqueta" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.68, 0)
+billboard = 1
+text = "COMPUERTA
+DATOS"
+font_size = 54
+outline_size = 12
+
+[node name="Luz" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+light_energy = 1.6
+omni_range = 4.2
