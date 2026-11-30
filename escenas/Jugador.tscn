@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://bf7vq5estjupw"]
+
+[ext_resource type="Script" uid="uid://b6qvc8i0i5f1t" path="res://scripts/jugador.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://drtfqnvqqy6wg" path="res://modelos/Jugador.glb" id="2_modelo"]
+
+[sub_resource type="CapsuleShape3D" id="Capsula"]
+radius = 0.35
+height = 1.75
+
+[sub_resource type="BoxShape3D" id="CajaGolpe"]
+size = Vector3(1.9, 1.7, 2.3)
+
+[node name="Jugador" type="CharacterBody3D" unique_id=1202027833]
+collision_mask = 5
+script = ExtResource("1_script")
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=829233760]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+shape = SubResource("Capsula")
+
+[node name="Modelo" parent="." unique_id=191568253 instance=ExtResource("2_modelo")]
+
+[node name="ZonaGolpe" type="Area3D" parent="Modelo" unique_id=1010131611]
+collision_layer = 0
+collision_mask = 2
+
+[node name="Forma" type="CollisionShape3D" parent="Modelo/ZonaGolpe" unique_id=689164404]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.15)
+shape = SubResource("CajaGolpe")
+disabled = true
+
+[node name="PivoteCamara" type="Node3D" parent="." unique_id=976216639]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+
+[node name="Brazo" type="SpringArm3D" parent="PivoteCamara" unique_id=1114060532]
+transform = Transform3D(1, 0, 0, 0, 0.945519, 0.325568, 0, -0.325568, 0.945519, 0, 0, 0)
+spring_length = 4.5
+margin = 0.3
+
+[node name="Camara" type="Camera3D" parent="PivoteCamara/Brazo" unique_id=1063790498]
+fov = 82.0
+
+[node name="LuzPersonaje" type="OmniLight3D" parent="." unique_id=138750623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0.6)
+light_color = Color(0.62352943, 0.76862746, 1, 1)
+light_energy = 2.4
+omni_range = 5.5
+omni_attenuation = 1.6

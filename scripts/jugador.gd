@@ -1,0 +1,255 @@
+extends CharacterBody3D
+
+## Jugador hack and slash. Movimiento rapido con inercia, dash con cargas
+## y combo de tres golpes, al estilo de ULTRAKILL: casi nunca estas quieto.
+
+signal vida_cambiada(actual: int, maxima: int)
+signal combo_cambiado(golpes: int)
+signal murio
+
+# --- movimiento ---
+@export_group("Movimiento")
+@export var velocidad := 9.5
+@export var aceleracion := 70.0
+@export var friccion := 55.0
+@export var control_aire := 0.45
+@export var fuerza_salto := 7.0
+@export var gravedad := 26.0
+@export var giro_suavizado := 16.0
+
+# --- dash ---
+@export_group("Dash")
+@export var dash_velocidad := 30.0
+@export var dash_duracion := 0.15
+@export var dash_recarga := 0.9
+@export var dash_cargas_max := 3
+
+# --- combate ---
+@export_group("Combate")
+@export var vida_maxima := 150
+@export var dano_golpe := 18
+@export var dano_fuerte := 42
+@export var ventana_combo := 0.55
+@export var empuje_golpe := 4.5
+
+@onready var modelo: Node3D = $Modelo
+@onready var anim: AnimationPlayer = $Modelo/AnimationPlayer
+@onready var pivote_camara: Node3D = $PivoteCamara
+@onready var brazo: SpringArm3D = $PivoteCamara/Brazo
+@onready var zona_golpe: Area3D = $Modelo/ZonaGolpe
+@onready var forma_golpe: CollisionShape3D = $Modelo/ZonaGolpe/Forma
+
+var vida: int
+var dash_cargas: float
+var dash_restante := 0.0
+var dash_direccion := Vector3.ZERO
+var invulnerable := 0.0
+
+var atacando := false
+var combo := 0
+var combo_reloj := 0.0
+var encadenar := false
+
+const COMBO_ANIMS := ["Accionar", "Agarrar", "Extintor"]
+const SENS_RATON := 0.0022
+const PITCH_MIN := -0.95
+const PITCH_MAX := 0.55
+
+
+func _ready() -> void:
+	add_to_group("jugador")
+	vida = vida_maxima
+	dash_cargas = dash_cargas_max
+	forma_golpe.disabled = true
+	brazo.add_excluded_object(get_rid())
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	vida_cambiada.emit(vida, vida_maxima)
+	if anim.has_animation("Idle"):
+		anim.play("Idle")
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		pivote_camara.rotate_y(-evento.relative.x * SENS_RATON)
+		brazo.rotation.x = clampf(brazo.rotation.x - evento.relative.y * SENS_RATON, PITCH_MIN, PITCH_MAX)
+	elif evento.is_action_pressed("liberar_raton"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif evento is InputEventMouseButton and evento.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _physics_process(paso: float) -> void:
+	_recargar_dash(paso)
+	invulnerable = maxf(0.0, invulnerable - paso)
+
+	if combo_reloj > 0.0:
+		combo_reloj -= paso
+		if combo_reloj <= 0.0 and not atacando:
+			combo = 0
+			combo_cambiado.emit(combo)
+
+	if dash_restante > 0.0:
+		_mover_dash(paso)
+		return
+
+	_leer_ataques()
+	_mover(paso)
+	_animar()
+
+
+# ---------------------------------------------------------------- movimiento
+func _direccion_deseada() -> Vector3:
+	var eje := Input.get_vector("mover_izq", "mover_der", "mover_adelante", "mover_atras")
+	if eje == Vector2.ZERO:
+		return Vector3.ZERO
+	var base := pivote_camara.global_transform.basis
+	var adelante := -base.z
+	var derecha := base.x
+	adelante.y = 0.0
+	derecha.y = 0.0
+	return (derecha * eje.x + adelante * eje.y).normalized()
+
+
+func _mover(paso: float) -> void:
+	var dir := _direccion_deseada()
+
+	if not is_on_floor():
+		velocity.y -= gravedad * paso
+	elif Input.is_action_just_pressed("saltar"):
+		velocity.y = fuerza_salto
+
+	if Input.is_action_just_pressed("dash") and dash_cargas >= 1.0:
+		_iniciar_dash(dir)
+		return
+
+	var plano := Vector3(velocity.x, 0.0, velocity.z)
+	var factor := 1.0 if is_on_floor() else control_aire
+	if dir != Vector3.ZERO:
+		plano = plano.move_toward(dir * velocidad, aceleracion * factor * paso)
+		_mirar_hacia(dir, paso)
+	else:
+		plano = plano.move_toward(Vector3.ZERO, friccion * factor * paso)
+
+	velocity.x = plano.x
+	velocity.z = plano.z
+	move_and_slide()
+
+
+func _mirar_hacia(dir: Vector3, paso: float) -> void:
+	var objetivo := atan2(dir.x, dir.z)
+	modelo.rotation.y = lerp_angle(modelo.rotation.y, objetivo, giro_suavizado * paso)
+
+
+# ---------------------------------------------------------------------- dash
+func _recargar_dash(paso: float) -> void:
+	if dash_cargas < dash_cargas_max:
+		dash_cargas = minf(dash_cargas_max, dash_cargas + paso / dash_recarga)
+
+
+func _iniciar_dash(dir: Vector3) -> void:
+	dash_cargas -= 1.0
+	dash_restante = dash_duracion
+	invulnerable = dash_duracion + 0.06
+	atacando = false
+	forma_golpe.disabled = true
+	dash_direccion = dir if dir != Vector3.ZERO else -modelo.global_transform.basis.z
+	dash_direccion.y = 0.0
+	dash_direccion = dash_direccion.normalized()
+	_mirar_hacia(dash_direccion, 1.0)
+	_reproducir("Soltar", 0.05, 2.2)
+
+
+func _mover_dash(paso: float) -> void:
+	dash_restante -= paso
+	velocity = dash_direccion * dash_velocidad
+	velocity.y = 0.0
+	move_and_slide()
+
+
+# ------------------------------------------------------------------- ataques
+func _leer_ataques() -> void:
+	if Input.is_action_just_pressed("atacar_fuerte") and not atacando:
+		_atacar(2, dano_fuerte, 0.55)
+	elif Input.is_action_just_pressed("atacar"):
+		if atacando:
+			encadenar = true
+		else:
+			_atacar(combo, dano_golpe, 0.34)
+
+
+func _atacar(indice: int, dano: int, duracion: float) -> void:
+	atacando = true
+	encadenar = false
+	combo = indice
+	combo_cambiado.emit(combo + 1)
+	_reproducir(COMBO_ANIMS[indice % COMBO_ANIMS.size()], 0.06, 1.6)
+	var dir := -modelo.global_transform.basis.z
+	velocity.x = dir.x * empuje_golpe
+	velocity.z = dir.z * empuje_golpe
+	await get_tree().create_timer(duracion * 0.3).timeout
+	if not is_inside_tree():
+		return
+	_aplicar_dano(dano)
+	await get_tree().create_timer(duracion * 0.7).timeout
+	if not is_inside_tree():
+		return
+	atacando = false
+	combo_reloj = ventana_combo
+	if encadenar:
+		_atacar((indice + 1) % COMBO_ANIMS.size(), dano, duracion)
+	else:
+		combo = (indice + 1) % COMBO_ANIMS.size()
+
+
+func _aplicar_dano(dano: int) -> void:
+	forma_golpe.disabled = false
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for cuerpo in zona_golpe.get_overlapping_bodies():
+		if cuerpo == self:
+			continue
+		if cuerpo.has_method("recibir_dano"):
+			var empuje := (cuerpo.global_position - global_position).normalized()
+			cuerpo.recibir_dano(dano, empuje)
+	forma_golpe.disabled = true
+
+
+# ---------------------------------------------------------------------- vida
+func recibir_dano(dano: int, _empuje: Vector3 = Vector3.ZERO) -> void:
+	if invulnerable > 0.0 or vida <= 0:
+		return
+	vida = maxi(0, vida - dano)
+	invulnerable = 0.5
+	vida_cambiada.emit(vida, vida_maxima)
+	if vida == 0:
+		murio.emit()
+		set_physics_process(false)
+		_reproducir("Aturdido", 0.1, 0.8)
+	else:
+		_reproducir("Aturdido", 0.08, 1.8)
+
+
+func curar(cantidad: int) -> void:
+	vida = mini(vida_maxima, vida + cantidad)
+	vida_cambiada.emit(vida, vida_maxima)
+
+
+# --------------------------------------------------------------- animaciones
+func _animar() -> void:
+	if atacando or dash_restante > 0.0:
+		return
+	var plano := Vector3(velocity.x, 0.0, velocity.z).length()
+	if plano > 0.6:
+		_reproducir("Correr", 0.12, clampf(plano / velocidad, 0.7, 1.5))
+	else:
+		_reproducir("Idle", 0.2, 1.0)
+
+
+func _reproducir(nombre: String, mezcla := 0.1, escala := 1.0) -> void:
+	if not anim.has_animation(nombre):
+		return
+	if anim.current_animation == nombre and anim.is_playing():
+		anim.speed_scale = escala
+		return
+	anim.speed_scale = escala
+	anim.play(nombre, mezcla)

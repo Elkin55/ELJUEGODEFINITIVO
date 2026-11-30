@@ -1,0 +1,64 @@
+# Firewall Físico — Packet Sorter 3D
+
+Videojuego 3D hecho en **Godot 4.7** con assets modelados y animados en **Blender**.
+
+El juego tiene dos mecánicas, elegibles desde el menú de inicio:
+
+- **Modo 01 — Sala de Servidores**: clasificar paquetes en la cinta antes de que se
+  acumulen, al estilo *Overcooked*. Cuarentena, compuerta y mucha prisa.
+- **Modo 02 — Zona de Combate**: shooter en **primera persona** por oleadas,
+  estética retro-futurista.
+
+## Armas
+
+Sin munición: lo que limita es la cadencia, no las balas. Las cinco están
+equilibradas alrededor de 120-130 DPS para que ninguna sobre.
+
+| Tecla | Arma | Daño | DPS | Secundario (clic derecho) |
+|---|---|---|---|---|
+| 1 | Puño | 20 | 60 | Golpe fuerte de 45 con empujón |
+| 2 | Cuchillo | 40 | 100 | Parry · **Q** lo lanza (70, o 175 a la cabeza) |
+| 3 | Pistola | 28 | 127 | Ráfaga de 5 balas en cono de 9° |
+| 4 | Escopeta | 11 × 10 postas | 129 | Pierde daño con la distancia |
+| 5 | Ametralladora | 9 | 120 | Automática, 800 rpm |
+
+Crítico ×2 al dar en la cabeza (×2.5 con el cuchillo).
+
+## Controles
+
+| Tecla | Acción |
+|---|---|
+| WASD | Moverse |
+| Espacio | Saltar |
+| Shift | Deslizarse |
+| Ctrl | Dash (3 cargas) |
+| 1-5 / rueda | Cambiar de arma |
+| Clic izq. / der. | Atacar / secundario |
+| Q | Lanzar el cuchillo |
+| R | Recargar |
+| T | Inspeccionar el arma |
+| ESC | Pausa y salir al menú |
+
+## Estructura
+
+```
+escenas/    escenas de Godot (menú, niveles, jugador, enemigos, HUD)
+scripts/    lógica del juego
+  armas/    arsenal, brazos en primera persona y proyectiles
+modelos/    GLB y FBX con sus texturas
+addons/     plugin godot_mcp (solo editor)
+```
+
+## Cómo abrirlo
+
+1. Godot 4.7 o superior.
+2. Importar la carpeta del proyecto.
+3. Dejar que termine de importar los modelos (la primera vez tarda).
+4. F5.
+
+La escena principal es `escenas/MenuInicio.tscn`.
+
+## Equipo
+
+Castro Adolfo · Saltos Elkin · Burgos Richard
+PUCE Manabí — Ingeniería de Software

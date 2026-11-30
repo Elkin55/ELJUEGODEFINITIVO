@@ -1,0 +1,71 @@
+extends Node3D
+
+## Director de oleadas de la arena. Saca enemigos por las cuatro puertas,
+## sube la dificultad cada ronda y no deja respirar: en cuanto quedan pocos,
+## ya esta entrando la siguiente tanda.
+
+signal oleada_empezo(numero: int)
+signal arena_superada
+
+@export var escena_enemigo: PackedScene
+@export var oleadas := 5
+@export var enemigos_base := 3
+@export var enemigos_por_oleada := 2
+@export var pausa_entre_oleadas := 3.0
+@export var retardo_entre_apariciones := 0.45
+
+var oleada_actual := 0
+var vivos := 0
+## Puertas de oleada, apartadas de los fosos de energia del suelo
+## (los fosos estan en (-9.5, 9.5), (10.5, -8.5) y (0, 12)).
+var puntos_aparicion: Array[Vector3] = [
+	Vector3(0.0, 0.5, -13.2),
+	Vector3(3.2, 0.5, 13.2),
+	Vector3(13.2, 0.5, 2.5),
+	Vector3(-13.2, 0.5, -2.5),
+]
+
+
+func _ready() -> void:
+	if escena_enemigo == null:
+		push_warning("Oleadas: falta asignar escena_enemigo")
+		return
+	await get_tree().create_timer(4.5).timeout
+	_siguiente_oleada()
+
+
+func _siguiente_oleada() -> void:
+	if oleada_actual >= oleadas:
+		arena_superada.emit()
+		print("[arena] todas las oleadas superadas")
+		return
+	oleada_actual += 1
+	oleada_empezo.emit(oleada_actual)
+	var cantidad := enemigos_base + (oleada_actual - 1) * enemigos_por_oleada
+	print("[arena] oleada %d: %d enemigos" % [oleada_actual, cantidad])
+	for i in range(cantidad):
+		_aparecer(puntos_aparicion[i % puntos_aparicion.size()], i)
+		await get_tree().create_timer(retardo_entre_apariciones).timeout
+		if not is_inside_tree():
+			return
+
+
+func _aparecer(punto: Vector3, _indice: int) -> void:
+	var e := escena_enemigo.instantiate()
+	add_child(e)
+	var desvio := Vector3(randf_range(-0.9, 0.9), 0.0, randf_range(-0.9, 0.9))
+	e.global_position = punto + desvio
+	# cada oleada los hace algo mas duros
+	e.vida_maxima = int(e.vida_maxima * (1.0 + 0.18 * (oleada_actual - 1)))
+	e.vida = e.vida_maxima
+	e.velocidad *= 1.0 + 0.06 * (oleada_actual - 1)
+	e.murio.connect(_on_enemigo_murio)
+	vivos += 1
+
+
+func _on_enemigo_murio(_e: Node3D) -> void:
+	vivos -= 1
+	if vivos <= 0:
+		await get_tree().create_timer(pausa_entre_oleadas).timeout
+		if is_inside_tree():
+			_siguiente_oleada()

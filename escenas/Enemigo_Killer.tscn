@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemigo_fps.gd" id="1_s"]
+[ext_resource type="PackedScene" uid="uid://cprb826wbx8fh" path="res://modelos/enemigos/Character_Killer.fbx" id="2_m"]
+
+[sub_resource type="CapsuleShape3D" id="Cuerpo"]
+radius = 0.4
+height = 1.85
+
+[sub_resource type="SphereShape3D" id="Craneo"]
+radius = 0.3
+
+[node name="Enemigo" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_s")
+
+[node name="Colision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
+shape = SubResource("Cuerpo")
+
+[node name="Modelo" type="Node3D" parent="."]
+
+[node name="Malla" parent="Modelo" instance=ExtResource("2_m")]
+
+[node name="Cabeza" type="Area3D" parent="."]
+collision_layer = 2
+collision_mask = 0
+monitorable = true
+monitoring = false
+
+[node name="Forma" type="CollisionShape3D" parent="Cabeza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+shape = SubResource("Craneo")

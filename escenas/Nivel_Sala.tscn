@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://bgoe3ohtesn8i"]
+
+[ext_resource type="PackedScene" uid="uid://djut47nmh1dqo" path="res://modelos/Zona1_SalaServidores.glb" id="1_zona"]
+[ext_resource type="PackedScene" uid="uid://bf7vq5estjupw" path="res://escenas/Jugador.tscn" id="2_jugador"]
+[ext_resource type="PackedScene" path="res://escenas/Hud.tscn" id="3_6y2t7"]
+[ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="4_pausa"]
+
+[sub_resource type="Environment" id="Entorno"]
+background_mode = 1
+background_color = Color(0.015, 0.018, 0.03, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.22, 0.32, 0.55, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 3
+tonemap_exposure = 1.05
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.8
+glow_enabled = true
+glow_intensity = 1.15
+glow_strength = 1.1
+glow_bloom = 0.18
+glow_hdr_threshold = 0.82
+fog_enabled = true
+fog_light_color = Color(0.07, 0.1, 0.18, 1)
+fog_light_energy = 0.6
+fog_density = 0.014
+adjustment_enabled = true
+adjustment_brightness = 1.02
+adjustment_contrast = 1.28
+adjustment_saturation = 1.22
+
+[sub_resource type="CameraAttributesPractical" id="Camara"]
+
+[node name="NivelSala" type="Node3D" unique_id=1265311614]
+
+[node name="Entorno" type="WorldEnvironment" parent="." unique_id=1319286319]
+environment = SubResource("Entorno")
+camera_attributes = SubResource("Camara")
+
+[node name="LuzRelleno" type="DirectionalLight3D" parent="." unique_id=1048867795]
+transform = Transform3D(0.866025, -0.25, 0.433013, 0, 0.866025, 0.5, -0.5, -0.433013, 0.75, 0, 8, 0)
+light_color = Color(0.68, 0.78, 1, 1)
+light_energy = 0.35
+shadow_enabled = true
+
+[node name="Escenario" parent="." unique_id=388311013 instance=ExtResource("1_zona")]
+
+[node name="Jugador" parent="." unique_id=1571723266 instance=ExtResource("2_jugador")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.2, 3)
+
+[node name="Hud" parent="." unique_id=315146994 instance=ExtResource("3_6y2t7")]
+
+[node name="Pausa" parent="." instance=ExtResource("4_pausa")]
