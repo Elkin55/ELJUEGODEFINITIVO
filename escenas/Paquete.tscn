@@ -1,0 +1,24 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/paquete.gd" id="1_paquete"]
+
+[sub_resource type="BoxMesh" id="CajaPaquete"]
+size = Vector3(0.52, 0.42, 0.52)
+
+[node name="Paquete" type="Node3D"]
+script = ExtResource("1_paquete")
+
+[node name="Malla" type="MeshInstance3D" parent="."]
+mesh = SubResource("CajaPaquete")
+
+[node name="Etiqueta" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+billboard = 1
+text = "DATOS"
+font_size = 44
+outline_size = 10
+
+[node name="Luz" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+light_energy = 1.4
+omni_range = 2.6

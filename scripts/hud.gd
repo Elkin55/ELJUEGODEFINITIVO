@@ -8,26 +8,47 @@ extends CanvasLayer
 @onready var texto_combo: Label = $Combo
 @onready var caja_dash: HBoxContainer = $Dash
 @onready var aviso: Label = $Aviso
+@onready var panel_creditos: Control = $PanelCreditos
+@onready var texto_creditos: Label = $PanelCreditos/Creditos
+@onready var texto_racha: Label = $PanelCreditos/Racha
+@onready var texto_dificultad: Label = $PanelCreditos/Dificultad
+@onready var texto_feedback: Label = $FeedbackPaquete
 
 var jugador: Node
 var combo_visible := 0.0
+var feedback_visible := 0.0
 var puntos := 0
 
 
 func _ready() -> void:
 	await get_tree().process_frame
 	var lista := get_tree().get_nodes_in_group("jugador")
-	if lista.is_empty():
-		return
-	jugador = lista[0]
-	jugador.vida_cambiada.connect(_on_vida)
-	jugador.combo_cambiado.connect(_on_combo)
-	jugador.murio.connect(_on_muerte)
-	_on_vida(jugador.vida, jugador.vida_maxima)
-	_crear_marcas_dash()
+	if not lista.is_empty():
+		jugador = lista[0]
+		jugador.vida_cambiada.connect(_on_vida)
+		jugador.combo_cambiado.connect(_on_combo)
+		jugador.murio.connect(_on_muerte)
+		_on_vida(jugador.vida, jugador.vida_maxima)
+		_crear_marcas_dash()
+
+	var gestores := get_tree().get_nodes_in_group("gestor_paquetes")
+	if not gestores.is_empty():
+		var gestor := gestores[0]
+		panel_creditos.visible = true
+		gestor.creditos_cambiados.connect(_on_creditos)
+		gestor.dificultad_cambiada.connect(_on_dificultad)
+		gestor.estado_paquete.connect(_on_estado_paquete)
+		_on_creditos(int(gestor.get("creditos")), 0, int(gestor.get("racha")))
+		_on_dificultad(int(gestor.get("nivel_dificultad")), float(gestor.get("velocidad_actual")))
+	else:
+		panel_creditos.visible = false
 
 
 func _process(paso: float) -> void:
+	if feedback_visible > 0.0:
+		feedback_visible -= paso
+		if feedback_visible <= 0.0:
+			texto_feedback.text = ""
 	if jugador == null:
 		return
 	_pintar_dash()
@@ -35,6 +56,22 @@ func _process(paso: float) -> void:
 		combo_visible -= paso
 		if combo_visible <= 0.0:
 			texto_combo.text = ""
+
+
+func _on_creditos(total: int, _delta: int, racha: int) -> void:
+	puntos = total
+	texto_creditos.text = "CREDITOS: %d" % total
+	texto_racha.text = "RACHA x%d" % racha
+
+
+func _on_dificultad(nivel: int, velocidad_cinta: float) -> void:
+	texto_dificultad.text = "NIVEL %d  |  CINTA %.1f m/s" % [nivel, velocidad_cinta]
+
+
+func _on_estado_paquete(mensaje: String, color: Color) -> void:
+	texto_feedback.text = mensaje
+	texto_feedback.add_theme_color_override("font_color", color)
+	feedback_visible = 2.6
 
 
 func _on_vida(actual: int, maxima: int) -> void:

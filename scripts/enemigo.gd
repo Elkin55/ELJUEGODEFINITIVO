@@ -16,8 +16,9 @@ signal murio(enemigo: Node3D)
 @export var giro_suavizado := 10.0
 
 @onready var modelo: Node3D = $Modelo
-@onready var anim: AnimationPlayer = $Modelo/AnimationPlayer
+@onready var colision: CollisionShape3D = $Colision
 
+var anim: AnimationPlayer
 var vida: int
 var objetivo: Node3D
 var espera := 0.0
@@ -28,6 +29,7 @@ var empuje_externo := Vector3.ZERO
 
 func _ready() -> void:
 	vida = vida_maxima
+	anim = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	add_to_group("enemigos")
 	_reproducir("Rbt_Idle")
 	await get_tree().process_frame
@@ -130,6 +132,8 @@ func _morir() -> void:
 	muerto = true
 	collision_layer = 0
 	collision_mask = 1
+	if colision != null:
+		colision.set_deferred("disabled", true)
 	_reproducir("Rbt_Apagarse", 0.1, 1.2)
 	murio.emit(self)
 	await get_tree().create_timer(2.5).timeout
