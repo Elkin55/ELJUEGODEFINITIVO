@@ -118,6 +118,12 @@ func _crear_armas() -> void:
 	escopeta.caida_por_metro = 0.45
 	escopeta.empuje = 7.0
 	escopeta.multiplicador_critico = 2.0
+	# Clic derecho: un proyectil unico mas preciso, util a media distancia.
+	escopeta.tiene_secundario = true
+	escopeta.dano_sec = 60
+	escopeta.cadencia_sec = 1.1
+	escopeta.balas_sec = 1
+	escopeta.dispersion_sec = 0.7
 	escopeta.color = Color(1.0, 0.45, 0.2)
 	armas.append(escopeta)
 
