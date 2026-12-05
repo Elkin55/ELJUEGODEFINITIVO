@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemigo_fps.gd" id="1_5ta81"]
+[ext_resource type="PackedScene" path="res://modelos/enemigos/Character_Monster_04.fbx" id="2_8yo57"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_exyew"]
+radius = 0.52
+height = 2.15
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_uor8g"]
+radius = 0.35
+
+[node name="EnemigoTanque" type="CharacterBody3D" unique_id=1061047696]
+collision_layer = 2
+script = ExtResource("1_5ta81")
+vida_maxima = 220
+velocidad = 3.4
+aceleracion = 18.0
+distancia_golpe = 2.5
+dano = 20
+cadencia = 2.4
+altura_objetivo = 2.15
+color_neon = Color(1, 0.45, 0.06, 1)
+resistencia_empuje = 0.7
+resistencia_aturdimiento = 0.65
+umbral_interrupcion = 18
+tiempo_aviso_golpe = 0.55
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=2141988783]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.075, 0)
+shape = SubResource("CapsuleShape3D_exyew")
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1620532324]
+
+[node name="Malla" parent="Modelo" unique_id=560486201 instance=ExtResource("2_8yo57")]
+transform = Transform3D(1.55, 0, 0, 0, 1, 0, 0, 0, 1.25, 0, 0, 0)
+
+[node name="Cabeza" type="Area3D" parent="." unique_id=235954248]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+
+[node name="Forma" type="CollisionShape3D" parent="Cabeza" unique_id=1419427344]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.96, 0)
+shape = SubResource("SphereShape3D_uor8g")

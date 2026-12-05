@@ -9,9 +9,11 @@ signal arena_superada
 
 @export var escena_enemigo: PackedScene
 @export var escena_tirador: PackedScene
+@export var escena_tanque: PackedScene = preload("res://escenas/Enemigo_Tanque.tscn")
 ## A partir de que oleada aparecen tiradores, y cuantos de cada tanda.
 @export var oleada_tiradores := 2
 @export var parte_tiradores := 0.35
+@export var oleada_tanque := 3
 @export var oleadas := 5
 @export var enemigos_base := 3
 @export var enemigos_por_oleada := 2
@@ -20,6 +22,8 @@ signal arena_superada
 
 var oleada_actual := 0
 var vivos := 0
+var generando := false
+var siguiente_programada := false
 ## Puertas de oleada, apartadas de los fosos de energia del suelo
 ## (los fosos estan en (-9.5, 9.5), (10.5, -8.5) y (0, 12)).
 var puntos_aparicion: Array[Vector3] = [
@@ -47,11 +51,14 @@ func _siguiente_oleada() -> void:
 	oleada_empezo.emit(oleada_actual)
 	var cantidad := enemigos_base + (oleada_actual - 1) * enemigos_por_oleada
 	print("[arena] oleada %d: %d enemigos" % [oleada_actual, cantidad])
+	generando = true
 	for i in range(cantidad):
 		_aparecer(puntos_aparicion[i % puntos_aparicion.size()], i)
 		await get_tree().create_timer(retardo_entre_apariciones).timeout
 		if not is_inside_tree():
 			return
+	generando = false
+	_programar_siguiente()
 
 
 func _aparecer(punto: Vector3, indice: int) -> void:
@@ -59,7 +66,9 @@ func _aparecer(punto: Vector3, indice: int) -> void:
 	# que es lo que te obliga a no quedarte quieto pegando.
 	var escena := escena_enemigo
 	var cada: int = maxi(2, int(round(1.0 / maxf(parte_tiradores, 0.05))))
-	if escena_tirador != null and oleada_actual >= oleada_tiradores \
+	if escena_tanque != null and oleada_actual >= oleada_tanque and indice == 0:
+		escena = escena_tanque
+	elif escena_tirador != null and oleada_actual >= oleada_tiradores \
 			and indice % cada == cada - 1:
 		escena = escena_tirador
 	var e := escena.instantiate()
@@ -75,8 +84,18 @@ func _aparecer(punto: Vector3, indice: int) -> void:
 
 
 func _on_enemigo_murio(_e: Node3D) -> void:
-	vivos -= 1
-	if vivos <= 0:
-		await get_tree().create_timer(pausa_entre_oleadas).timeout
-		if is_inside_tree():
+	vivos = maxi(0, vivos - 1)
+	_programar_siguiente()
+
+
+func _programar_siguiente() -> void:
+	# Un enemigo puede morir mientras todavia se generan los demas. La
+	# oleada no termina hasta que hayan aparecido todos y no quede ninguno.
+	if generando or vivos > 0 or siguiente_programada or not is_inside_tree():
+		return
+	siguiente_programada = true
+	await get_tree().create_timer(pausa_entre_oleadas).timeout
+	if is_inside_tree():
+		siguiente_programada = false
+		if vivos <= 0 and not generando:
 			_siguiente_oleada()
