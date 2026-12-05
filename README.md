@@ -19,10 +19,19 @@ equilibradas alrededor de 120-130 DPS para que ninguna sobre.
 | 1 | Puño | 20 | 60 | Golpe fuerte de 45 con empujón |
 | 2 | Cuchillo | 40 | 100 | Parry · **Q** lo lanza (70, o 175 a la cabeza) |
 | 3 | Pistola | 28 | 127 | Ráfaga de 5 balas en cono de 9° |
-| 4 | Escopeta | 11 × 10 postas | 129 | Pierde daño con la distancia |
+| 4 | Escopeta | 11 × 10 postas | 129 | Bala única de 60 de daño, más precisa; pierde daño con la distancia |
 | 5 | Ametralladora | 9 | 120 | Automática, 800 rpm |
 
 Crítico ×2 al dar en la cabeza (×2.5 con el cuchillo).
+
+## Enemigos de la arena
+
+- **Killer:** persigue y ataca cuerpo a cuerpo; 100 de vida y 12 de daño.
+- **Tirador:** mantiene distancia y lanza proyectiles; 70 de vida y 9 de daño.
+- **Tanque:** aparece desde la tercera oleada; es más lento, tiene 220 de vida y
+  golpea por 20 de daño. Resiste parte del empuje y los impactos pequeños no
+  interrumpen la preparación de su golpe. Las oleadas aumentan la vida y la
+  velocidad de los enemigos progresivamente.
 
 ## Controles
 
