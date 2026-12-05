@@ -14,6 +14,7 @@ signal arena_superada
 @export var oleada_tiradores := 2
 @export var parte_tiradores := 0.35
 @export var oleada_tanque := 3
+@export var creditos_por_baja: int = 20
 @export var oleadas := 5
 @export var enemigos_base := 3
 @export var enemigos_por_oleada := 2
@@ -84,6 +85,7 @@ func _aparecer(punto: Vector3, indice: int) -> void:
 
 
 func _on_enemigo_murio(_e: Node3D) -> void:
+	Creditos.sumar(creditos_por_baja)
 	vivos = maxi(0, vivos - 1)
 	_programar_siguiente()
 

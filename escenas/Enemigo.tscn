@@ -1,24 +1,108 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://bvadfx5milmi2"]
 
-[ext_resource type="Script" path="res://scripts/enemigo.gd" id="1_script"]
+[ext_resource type="Script" uid="uid://v4psm6hakesv" path="res://scripts/enemigo.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://cxphdujp70wkg" path="res://modelos/Robot.glb" id="2_robot"]
 
 [sub_resource type="CapsuleShape3D" id="Capsula"]
 radius = 0.44
 height = 1.85
 
-[node name="Enemigo" type="CharacterBody3D"]
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_183jt"]
+animation = &"Rbt_Accionar"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_8o0jf"]
+animation = &"Rbt_Correr"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_pqlov"]
+animation = &"Rbt_Idle"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_ngopa"]
+animation = &"Rbt_Alerta"
+
+[sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_g7x46"]
+animation = &"Rbt_Apagarse"
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dxnq1"]
+advance_mode = 2
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_chp7c"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nkg5f"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_p4thj"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_bbelo"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_x4tkp"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_nssso"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_2svl2"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_mmv7d"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_hgrib"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_o2tgl"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_jukl6"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_rxbby"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_dg8i6"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_iq0tr"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_prhfg"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachineTransition" id="AnimationNodeStateMachineTransition_ekkgj"]
+xfade_time = 0.1
+
+[sub_resource type="AnimationNodeStateMachine" id="AnimationNodeStateMachine_e88mg"]
+states/Atacar/node = SubResource("AnimationNodeAnimation_183jt")
+states/Atacar/position = Vector2(660, 100)
+states/Correr/node = SubResource("AnimationNodeAnimation_8o0jf")
+states/Correr/position = Vector2(440, 100)
+states/Idle/node = SubResource("AnimationNodeAnimation_pqlov")
+states/Idle/position = Vector2(220, 100)
+states/Impacto/node = SubResource("AnimationNodeAnimation_ngopa")
+states/Impacto/position = Vector2(440, 290)
+states/Muerte/node = SubResource("AnimationNodeAnimation_g7x46")
+states/Muerte/position = Vector2(660, 290)
+transitions = ["Start", "Idle", SubResource("AnimationNodeStateMachineTransition_dxnq1"), "Idle", "Correr", SubResource("AnimationNodeStateMachineTransition_chp7c"), "Idle", "Atacar", SubResource("AnimationNodeStateMachineTransition_nkg5f"), "Idle", "Impacto", SubResource("AnimationNodeStateMachineTransition_p4thj"), "Idle", "Muerte", SubResource("AnimationNodeStateMachineTransition_bbelo"), "Correr", "Idle", SubResource("AnimationNodeStateMachineTransition_x4tkp"), "Correr", "Atacar", SubResource("AnimationNodeStateMachineTransition_nssso"), "Correr", "Impacto", SubResource("AnimationNodeStateMachineTransition_2svl2"), "Correr", "Muerte", SubResource("AnimationNodeStateMachineTransition_mmv7d"), "Atacar", "Idle", SubResource("AnimationNodeStateMachineTransition_hgrib"), "Atacar", "Correr", SubResource("AnimationNodeStateMachineTransition_o2tgl"), "Atacar", "Impacto", SubResource("AnimationNodeStateMachineTransition_jukl6"), "Atacar", "Muerte", SubResource("AnimationNodeStateMachineTransition_rxbby"), "Impacto", "Idle", SubResource("AnimationNodeStateMachineTransition_dg8i6"), "Impacto", "Correr", SubResource("AnimationNodeStateMachineTransition_iq0tr"), "Impacto", "Atacar", SubResource("AnimationNodeStateMachineTransition_prhfg"), "Impacto", "Muerte", SubResource("AnimationNodeStateMachineTransition_ekkgj")]
+
+[node name="Enemigo" type="CharacterBody3D" unique_id=1902804721]
 collision_layer = 2
 collision_mask = 3
 floor_max_angle = 0.872665
 floor_snap_length = 0.25
 script = ExtResource("1_script")
 
-[node name="Colision" type="CollisionShape3D" parent="."]
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=298381248]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.925, 0)
 shape = SubResource("Capsula")
 
-[node name="Modelo" type="Node3D" parent="."]
+[node name="Modelo" type="Node3D" parent="." unique_id=1053780539]
 
-[node name="Malla" parent="Modelo" instance=ExtResource("2_robot")]
+[node name="Malla" parent="Modelo" unique_id=1486661302 instance=ExtResource("2_robot")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, 0)
+
+[node name="AnimationTree" type="AnimationTree" parent="." unique_id=2052682517]
+root_node = NodePath("../Modelo/Malla")
+tree_root = SubResource("AnimationNodeStateMachine_e88mg")
+anim_player = NodePath("../Modelo/Malla/AnimationPlayer")

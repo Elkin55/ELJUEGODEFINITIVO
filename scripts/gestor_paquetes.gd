@@ -41,7 +41,9 @@ signal estado_paquete(mensaje: String, color: Color)
 	Vector3(-7.2, 0.1, -2.0),
 ])
 
-var creditos: int = 0
+var creditos: int:
+	get:
+		return Creditos.total
 var racha: int = 0
 var clasificados_ok: int = 0
 var perdidos: int = 0
@@ -125,22 +127,23 @@ func _on_paquete_entregado(compuerta: CompuertaPaquetes, paquete: Node, correcto
 		clasificados_ok += 1
 		var bonus := mini(max_bonus_racha, (racha - 1) * bonus_por_racha)
 		var ganancia := creditos_base + bonus
-		creditos += ganancia
+		Creditos.sumar(ganancia)
 		creditos_cambiados.emit(creditos, ganancia, racha)
 		estado_paquete.emit("+%d CREDITOS (%s)" % [ganancia, compuerta.nombre_compuerta], Color(0.25, 1.0, 0.5, 1.0))
 
-		if clasificados_ok % paquetes_por_nivel == 0:
+		if clasificados_ok % maxi(1, paquetes_por_nivel) == 0:
 			_reloj_dificultad = 0.0
 			_subir_nivel_dificultad()
 	else:
+		_sobrecargar_sala()
 		racha = 0
-		if penalizacion_error_creditos > 0:
-			creditos = maxi(0, creditos - penalizacion_error_creditos)
-		creditos_cambiados.emit(creditos, -penalizacion_error_creditos, racha)
+		var descuento := Creditos.penalizar(penalizacion_error_creditos)
+		creditos_cambiados.emit(creditos, -descuento, racha)
 		estado_paquete.emit("COMPUERTA INCORRECTA - RACHA REINICIADA", Color(1.0, 0.25, 0.25, 1.0))
 
 
 func _on_paquete_perdido(paquete: PaqueteDatos) -> void:
+	_sobrecargar_sala()
 	perdidos += 1
 	racha = 0
 	if is_instance_valid(paquete):
@@ -195,3 +198,7 @@ func _contar_en_cinta() -> int:
 func _limpiar_referencias() -> void:
 	_paquetes_activos = _paquetes_activos.filter(func(p: PaqueteDatos) -> bool: return is_instance_valid(p))
 	_enemigos_activos = _enemigos_activos.filter(func(e: Node3D) -> bool: return is_instance_valid(e))
+
+
+func _sobrecargar_sala() -> void:
+	get_tree().call_group("peligros_sala", "sobrecargar", 4.0)

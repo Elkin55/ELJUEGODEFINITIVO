@@ -1,0 +1,70 @@
+[gd_scene format=3 uid="uid://dyl1r6pc4l7ue"]
+
+[ext_resource type="Script" path="res://scripts/peligro_electrico.gd" id="1_wsm60"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_1tkjn"]
+size = Vector3(11.6, 0.55, 1.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_8h2uc"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.2, 0.04, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_hb7a3"]
+size = Vector3(11.6, 0.035, 1.05)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ln4yv"]
+size = Vector3(2.8, 1.4, 1.15)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jhfvq"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.2, 0.04, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_83e66"]
+size = Vector3(2.8, 0.035, 1.15)
+
+[node name="PeligrosSala" type="Node3D" unique_id=1803762643]
+
+[node name="CintaElectrica" type="Area3D" parent="." unique_id=1383606289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+collision_layer = 0
+script = ExtResource("1_wsm60")
+
+[node name="Forma" type="CollisionShape3D" parent="CintaElectrica" unique_id=672717327]
+shape = SubResource("BoxShape3D_1tkjn")
+
+[node name="Aviso" type="Label3D" parent="CintaElectrica" unique_id=1764790255]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.006
+billboard = 1
+text = "ALTO VOLTAJE"
+font_size = 42
+
+[node name="Indicador" type="MeshInstance3D" parent="CintaElectrica" unique_id=507581087]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.275, 0)
+material_override = SubResource("StandardMaterial3D_8h2uc")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_hb7a3")
+
+[node name="ServidorSobrecarga" type="Area3D" parent="." unique_id=573412310]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -4.3)
+collision_layer = 0
+script = ExtResource("1_wsm60")
+ciclico = false
+
+[node name="Forma" type="CollisionShape3D" parent="ServidorSobrecarga" unique_id=2107702231]
+shape = SubResource("BoxShape3D_ln4yv")
+
+[node name="Aviso" type="Label3D" parent="ServidorSobrecarga" unique_id=2056397505]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+pixel_size = 0.006
+billboard = 1
+text = "ALTO VOLTAJE"
+font_size = 42
+
+[node name="Indicador" type="MeshInstance3D" parent="ServidorSobrecarga" unique_id=932221158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+material_override = SubResource("StandardMaterial3D_jhfvq")
+cast_shadow = 0
+mesh = SubResource("BoxMesh_83e66")

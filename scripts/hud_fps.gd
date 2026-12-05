@@ -3,6 +3,7 @@ extends CanvasLayer
 ## HUD retro futurista: tipografia dura, cian y magenta sobre negro,
 ## marcador de impacto y aviso de critico.
 
+@onready var texto_creditos: Label = $Creditos
 @onready var barra: ColorRect = $Vida/Relleno
 @onready var num_vida: Label = $Vida/Numero
 @onready var nombre_arma: Label = $Arma
@@ -23,6 +24,8 @@ var rojo := 0.0
 
 
 func _ready() -> void:
+	Creditos.cambiaron.connect(_on_creditos)
+	_on_creditos(Creditos.total, 0)
 	await get_tree().process_frame
 	var l := get_tree().get_nodes_in_group("jugador")
 	if l.is_empty():
@@ -159,3 +162,7 @@ func _pintar_dash() -> void:
 			m.color = Color(0.45, 0.1, 0.35)
 		else:
 			m.color = Color(0.12, 0.1, 0.14)
+
+
+func _on_creditos(total: int, _delta: int) -> void:
+	texto_creditos.text = "CREDITOS: %d" % total

@@ -1,20 +1,21 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://cfwc5pnv6ek67"]
 
-[ext_resource type="Script" path="res://scripts/hud_fps.gd" id="1_s"]
-[ext_resource type="Script" path="res://scripts/panel_armas.gd" id="2_p"]
-[ext_resource type="Script" path="res://scripts/hitmarker.gd" id="3_hm"]
+[ext_resource type="Script" uid="uid://cf8mkylc0e8yl" path="res://scripts/hud_fps.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://eiehqw5djl36" path="res://scripts/panel_armas.gd" id="2_p"]
+[ext_resource type="Script" uid="uid://xi1ke3ndfy5u" path="res://scripts/hitmarker.gd" id="3_hm"]
 
-[node name="HudFPS" type="CanvasLayer"]
+[node name="HudFPS" type="CanvasLayer" unique_id=451420736]
 script = ExtResource("1_s")
 
-[node name="Sangre" type="ColorRect" parent="."]
+[node name="Sangre" type="ColorRect" parent="." unique_id=1346382163]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.8, 0, 0.1, 0)
 
-[node name="Mira" type="Control" parent="."]
+[node name="Mira" type="Control" parent="." unique_id=102949853]
+layout_mode = 3
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -22,7 +23,8 @@ anchor_right = 0.5
 anchor_bottom = 0.5
 mouse_filter = 2
 
-[node name="H" type="ColorRect" parent="Mira"]
+[node name="H" type="ColorRect" parent="Mira" unique_id=677490990]
+layout_mode = 0
 offset_left = -11.0
 offset_top = -1.0
 offset_right = 11.0
@@ -30,7 +32,8 @@ offset_bottom = 1.0
 mouse_filter = 2
 color = Color(0, 1, 0.9, 0.85)
 
-[node name="V" type="ColorRect" parent="Mira"]
+[node name="V" type="ColorRect" parent="Mira" unique_id=1534122814]
+layout_mode = 0
 offset_left = -1.0
 offset_top = -11.0
 offset_right = 1.0
@@ -38,7 +41,8 @@ offset_bottom = 11.0
 mouse_filter = 2
 color = Color(0, 1, 0.9, 0.85)
 
-[node name="Hitmarker" type="Control" parent="Mira"]
+[node name="Hitmarker" type="Control" parent="Mira" unique_id=1333298990]
+anchors_preset = 0
 offset_left = -70.0
 offset_top = -70.0
 offset_right = 70.0
@@ -46,7 +50,8 @@ offset_bottom = 70.0
 mouse_filter = 2
 script = ExtResource("3_hm")
 
-[node name="Marca" type="Label" parent="Mira"]
+[node name="Marca" type="Label" parent="Mira" unique_id=823237804]
+layout_mode = 0
 offset_left = -130.0
 offset_top = 26.0
 offset_right = 130.0
@@ -56,7 +61,8 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 
-[node name="Arsenal" type="Control" parent="."]
+[node name="Arsenal" type="Control" parent="." unique_id=629707954]
+layout_mode = 3
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -67,16 +73,16 @@ offset_bottom = -130.0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="Silueta" type="Control" parent="Arsenal"]
-anchors_preset = 15
+[node name="Silueta" type="Control" parent="Arsenal" unique_id=2104950013]
+anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_bottom = -42.0
 mouse_filter = 2
 script = ExtResource("2_p")
 
-[node name="Ranuras" type="HBoxContainer" parent="Arsenal"]
-anchors_preset = 12
+[node name="Ranuras" type="HBoxContainer" parent="Arsenal" unique_id=1589170980]
+layout_mode = 0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -86,7 +92,8 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Vida" type="Control" parent="."]
+[node name="Vida" type="Control" parent="." unique_id=313263468]
+layout_mode = 3
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -97,19 +104,22 @@ offset_bottom = -44.0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="Marco" type="ColorRect" parent="Vida"]
+[node name="Marco" type="ColorRect" parent="Vida" unique_id=1623459212]
+layout_mode = 0
 offset_right = 368.0
 offset_bottom = 26.0
 color = Color(0.04, 0.05, 0.07, 0.9)
 
-[node name="Relleno" type="ColorRect" parent="Vida"]
+[node name="Relleno" type="ColorRect" parent="Vida" unique_id=2024146979]
+layout_mode = 0
 offset_left = 4.0
 offset_top = 4.0
 offset_right = 364.0
 offset_bottom = 22.0
 color = Color(0, 0.95, 0.85, 1)
 
-[node name="Numero" type="Label" parent="Vida"]
+[node name="Numero" type="Label" parent="Vida" unique_id=2007573800]
+layout_mode = 0
 offset_left = 380.0
 offset_top = -8.0
 offset_right = 520.0
@@ -120,7 +130,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 32
 vertical_alignment = 1
 
-[node name="Dash" type="HBoxContainer" parent="."]
+[node name="Dash" type="HBoxContainer" parent="." unique_id=765024639]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -131,7 +141,7 @@ offset_bottom = -96.0
 grow_vertical = 0
 theme_override_constants/separation = 10
 
-[node name="Arma" type="Label" parent="."]
+[node name="Arma" type="Label" parent="." unique_id=1831793]
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -150,7 +160,7 @@ theme_override_font_sizes/font_size = 34
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Velocidad" type="Label" parent="."]
+[node name="Velocidad" type="Label" parent="." unique_id=626780714]
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
@@ -168,7 +178,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
 
-[node name="Aviso" type="Label" parent="."]
+[node name="Aviso" type="Label" parent="." unique_id=1688449438]
 visible = false
 anchors_preset = 8
 anchor_left = 0.5
@@ -187,3 +197,12 @@ theme_override_constants/outline_size = 14
 theme_override_font_sizes/font_size = 54
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="Creditos" type="Label" parent="." unique_id=489894100]
+offset_left = 36.0
+offset_top = 125.0
+offset_right = 400.0
+offset_bottom = 164.0
+theme_override_colors/font_color = Color(0, 1, 0.88, 1)
+theme_override_font_sizes/font_size = 24
+text = "CREDITOS: 0"

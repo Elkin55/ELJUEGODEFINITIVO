@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b6qvc8i0i5f1t" path="res://scripts/jugador.gd" id="1_script"]
 [ext_resource type="PackedScene" uid="uid://drtfqnvqqy6wg" path="res://modelos/Jugador.glb" id="2_modelo"]
+[ext_resource type="Script" path="res://scripts/camara_tercera.gd" id="3_5bp30"]
 
 [sub_resource type="CapsuleShape3D" id="Capsula"]
 radius = 0.35
@@ -31,6 +32,7 @@ disabled = true
 
 [node name="PivoteCamara" type="Node3D" parent="." unique_id=976216639]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+script = ExtResource("3_5bp30")
 
 [node name="Brazo" type="SpringArm3D" parent="PivoteCamara" unique_id=1114060532]
 transform = Transform3D(1, 0, 0, 0, 0.945519, 0.325568, 0, -0.325568, 0.945519, 0, 0, 0)

@@ -18,6 +18,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Opciones="*uid://cmkggjm6jt4yu"
+Creditos="*res://scripts/creditos.gd"
 
 [display]
 

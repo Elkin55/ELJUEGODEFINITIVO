@@ -1,150 +1,141 @@
 extends CharacterBody3D
-
-## Enemigo basico: te busca, se detiene a distancia de golpe y ataca.
-## Al morir se desploma y desaparece.
-
+## Estados visuales gobernados por AnimationTree. Los golpes pendientes se
+## invalidan al recibir dano: no hay ataques fantasma tras morir o aturdirse.
 signal murio(enemigo: Node3D)
-
-@export var vida_maxima := 60
-@export var velocidad := 5.2
-@export var aceleracion := 24.0
-@export var gravedad := 26.0
-@export var distancia_golpe := 2.1
-@export var distancia_vista := 28.0
-@export var dano := 8
-@export var cadencia := 1.9
-@export var giro_suavizado := 10.0
-
+@export var vida_maxima: int = 60
+@export var velocidad: float = 5.2
+@export var aceleracion: float = 24.0
+@export var gravedad: float = 26.0
+@export var distancia_golpe: float = 2.1
+@export var distancia_vista: float = 28.0
+@export var dano: int = 8
+@export var cadencia: float = 1.9
+@export var giro_suavizado: float = 10.0
 @onready var modelo: Node3D = $Modelo
 @onready var colision: CollisionShape3D = $Colision
-
+@onready var arbol: AnimationTree = $AnimationTree
 var anim: AnimationPlayer
+var reproduccion: AnimationNodeStateMachinePlayback
 var vida: int
 var objetivo: Node3D
-var espera := 0.0
-var aturdido := 0.0
-var muerto := false
-var empuje_externo := Vector3.ZERO
+var espera: float = 0.0
+var aturdido: float = 0.0
+var muerto: bool = false
+var empuje_externo: Vector3 = Vector3.ZERO
+var _ataque_restante: float = 0.0
+var _version_ataque: int = 0
+var estado: StringName = &"Idle"
 
 
 func _ready() -> void:
 	vida = vida_maxima
-	anim = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	anim = $Modelo/Malla/AnimationPlayer
+	for nombre in [&"Rbt_Idle", &"Rbt_Correr"]:
+		anim.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+	arbol.active = true
+	reproduccion = arbol.get("parameters/playback")
+	reproduccion.start(&"Idle")
 	add_to_group("enemigos")
-	_reproducir("Rbt_Idle")
-	await get_tree().process_frame
-	_buscar_objetivo()
 
 
 func _buscar_objetivo() -> void:
-	var jugadores := get_tree().get_nodes_in_group("jugador")
-	if jugadores.size() > 0:
-		objetivo = jugadores[0]
+	objetivo = get_tree().get_first_node_in_group("jugador") as Node3D
 
 
 func _physics_process(paso: float) -> void:
-	if muerto:
-		velocity = velocity.move_toward(Vector3.ZERO, 40.0 * paso)
-		if not is_on_floor():
-			velocity.y -= gravedad * paso
-		move_and_slide()
-		return
-
 	if not is_on_floor():
 		velocity.y -= gravedad * paso
-
 	espera = maxf(0.0, espera - paso)
 	aturdido = maxf(0.0, aturdido - paso)
-
-	if empuje_externo.length() > 0.05:
-		velocity.x = empuje_externo.x
-		velocity.z = empuje_externo.z
+	_ataque_restante = maxf(0.0, _ataque_restante - paso)
+	if muerto:
+		_frenar(paso)
+		move_and_slide()
+		return
+	if not is_instance_valid(objetivo):
+		_buscar_objetivo()
+	if aturdido > 0.0 or _ataque_restante > 0.0:
+		_frenar(paso)
+		velocity.x += empuje_externo.x * paso * 8.0
+		velocity.z += empuje_externo.z * paso * 8.0
 		empuje_externo = empuje_externo.move_toward(Vector3.ZERO, 30.0 * paso)
 		move_and_slide()
 		return
-
-	if objetivo == null:
-		_buscar_objetivo()
+	if not is_instance_valid(objetivo):
+		_frenar(paso)
+		_cambiar_estado(&"Idle")
 		move_and_slide()
 		return
-
 	var hacia := objetivo.global_position - global_position
 	hacia.y = 0.0
 	var distancia := hacia.length()
-
-	if aturdido > 0.0 or distancia > distancia_vista:
-		velocity.x = move_toward(velocity.x, 0.0, aceleracion * paso)
-		velocity.z = move_toward(velocity.z, 0.0, aceleracion * paso)
-		move_and_slide()
-		return
-
-	var dir := hacia.normalized()
-	_mirar_hacia(dir, paso)
-
-	if distancia > distancia_golpe:
-		var plano := Vector3(velocity.x, 0.0, velocity.z)
-		plano = plano.move_toward(dir * velocidad, aceleracion * paso)
+	if distancia > distancia_vista:
+		_frenar(paso)
+		_cambiar_estado(&"Idle")
+	elif distancia > distancia_golpe:
+		var dir := hacia.normalized()
+		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-giro_suavizado * paso))
+		var plano := Vector3(velocity.x, 0.0, velocity.z).move_toward(dir * velocidad, aceleracion * paso)
 		velocity.x = plano.x
 		velocity.z = plano.z
-		_reproducir("Rbt_Correr")
+		_cambiar_estado(&"Correr")
 	else:
-		velocity.x = move_toward(velocity.x, 0.0, aceleracion * paso)
-		velocity.z = move_toward(velocity.z, 0.0, aceleracion * paso)
+		_frenar(paso)
 		if espera <= 0.0:
 			_atacar()
 		else:
-			_reproducir("Rbt_Idle")
-
+			_cambiar_estado(&"Idle")
 	move_and_slide()
 
 
-func _mirar_hacia(dir: Vector3, paso: float) -> void:
-	modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(dir.x, dir.z), giro_suavizado * paso)
+func _frenar(paso: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, aceleracion * paso)
+	velocity.z = move_toward(velocity.z, 0.0, aceleracion * paso)
+
+
+func _cambiar_estado(nuevo: StringName) -> void:
+	if estado == nuevo or (muerto and nuevo != &"Muerte"):
+		return
+	estado = nuevo
+	if reproduccion != null:
+		reproduccion.travel(nuevo)
 
 
 func _atacar() -> void:
 	espera = cadencia
-	_reproducir("Rbt_Accionar", 0.05, 1.5)
+	_ataque_restante = 0.6
+	_version_ataque += 1
+	var version := _version_ataque
+	_cambiar_estado(&"Atacar")
 	await get_tree().create_timer(0.35).timeout
-	if muerto or objetivo == null or not is_inside_tree():
+	if muerto or version != _version_ataque or not is_instance_valid(objetivo):
 		return
 	var d := objetivo.global_position - global_position
-	d.y = 0.0
 	if d.length() <= distancia_golpe + 0.7 and objetivo.has_method("recibir_dano"):
 		objetivo.recibir_dano(dano, d.normalized())
 
 
 func recibir_dano(cantidad: int, empuje: Vector3 = Vector3.ZERO) -> void:
-	if muerto:
+	if muerto or cantidad <= 0:
 		return
-	vida -= cantidad
-	aturdido = 0.28
-	espera = maxf(espera, 0.4)
-	empuje_externo = empuje.normalized() * 9.0
-	empuje_externo.y = 0.0
-	if vida <= 0:
+	vida = maxi(0, vida - cantidad)
+	_version_ataque += 1
+	_ataque_restante = 0.0
+	aturdido = 0.8
+	espera = maxf(espera, 0.8)
+	empuje_externo = Vector3(empuje.x, 0.0, empuje.z).normalized() * 9.0
+	if vida == 0:
 		_morir()
 	else:
-		_reproducir("Rbt_Alerta", 0.05, 2.0)
+		_cambiar_estado(&"Impacto")
 
 
 func _morir() -> void:
+	_cambiar_estado(&"Muerte")
 	muerto = true
 	collision_layer = 0
 	collision_mask = 1
-	if colision != null:
-		colision.set_deferred("disabled", true)
-	_reproducir("Rbt_Apagarse", 0.1, 1.2)
+	colision.set_deferred("disabled", true)
 	murio.emit(self)
 	await get_tree().create_timer(2.5).timeout
-	if is_inside_tree():
-		queue_free()
-
-
-func _reproducir(nombre: String, mezcla := 0.15, escala := 1.0) -> void:
-	if anim == null or not anim.has_animation(nombre):
-		return
-	if anim.current_animation == nombre and anim.is_playing():
-		return
-	anim.speed_scale = escala
-	anim.play(nombre, mezcla)
+	queue_free()

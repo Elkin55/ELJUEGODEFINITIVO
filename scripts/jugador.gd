@@ -56,9 +56,6 @@ var encadenar := false
 var paquete_cargado: Node3D = null
 
 const COMBO_ANIMS := ["Accionar", "Agarrar", "Extintor"]
-const SENS_RATON := 0.0022
-const PITCH_MIN := -0.95
-const PITCH_MAX := 0.55
 
 
 func _ready() -> void:
@@ -75,8 +72,7 @@ func _ready() -> void:
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if evento is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		pivote_camara.rotate_y(-evento.relative.x * SENS_RATON)
-		brazo.rotation.x = clampf(brazo.rotation.x - evento.relative.y * SENS_RATON, PITCH_MIN, PITCH_MAX)
+		pivote_camara.mirar(evento.relative)
 	elif evento.is_action_pressed("liberar_raton"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif evento is InputEventMouseButton and evento.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:

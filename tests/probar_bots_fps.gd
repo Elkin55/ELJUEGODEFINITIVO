@@ -59,6 +59,8 @@ func probar() -> void:
 	var enemigo := escena.instantiate()
 	mundo.add_child(enemigo)
 	enemigo.set_physics_process(false)
+	# _ready espera process_frame antes de buscar al jugador.
+	await process_frame
 	await physics_frame
 	await physics_frame
 	comprobar(enemigo._ve_objetivo(), "ve al jugador en su misma capa sin obstaculo")
@@ -98,6 +100,7 @@ func probar() -> void:
 	var tirador := (load("res://escenas/Enemigo_Tirador.tscn") as PackedScene).instantiate()
 	mundo.add_child(tirador)
 	tirador.set_physics_process(false)
+	await process_frame
 	await physics_frame
 	await physics_frame
 	tirador._atacar()
