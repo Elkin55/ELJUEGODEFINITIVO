@@ -120,7 +120,10 @@ func _generar_paquete() -> void:
 
 func _on_paquete_entregado(compuerta: CompuertaPaquetes, paquete: Node, correcto: bool, creditos_base: int) -> void:
 	if is_instance_valid(paquete):
-		paquete.queue_free()
+		if paquete.has_method("animar_entrega"):
+			paquete.animar_entrega(compuerta.global_position + Vector3.UP * 1.1)
+		else:
+			paquete.queue_free()
 
 	if correcto:
 		racha += 1

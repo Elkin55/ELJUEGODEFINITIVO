@@ -35,6 +35,8 @@ signal murio
 # --- paquetes ---
 @export_group("Paquetes")
 @export var radio_agarre := 2.6
+@export_range(0.05, 0.4) var mezcla_paquetes: float = 0.16
+@export_range(0.5, 2.0) var velocidad_interaccion: float = 1.3
 
 @onready var modelo: Node3D = $Modelo
 @onready var anim: AnimationPlayer = $Modelo/AnimationPlayer
@@ -54,6 +56,8 @@ var combo := 0
 var combo_reloj := 0.0
 var encadenar := false
 var paquete_cargado: Node3D = null
+var interaccion_restante: float = 0.0
+var impacto_restante: float = 0.0
 
 const COMBO_ANIMS := ["Accionar", "Agarrar", "Extintor"]
 
@@ -63,6 +67,9 @@ func _ready() -> void:
 	vida = vida_maxima
 	dash_cargas = dash_cargas_max
 	forma_golpe.disabled = true
+	for nombre in ["Idle", "Correr", "CargarIdle", "CorrerCargando"]:
+		if anim.has_animation(nombre):
+			anim.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	brazo.add_excluded_object(get_rid())
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	vida_cambiada.emit(vida, vida_maxima)
@@ -84,6 +91,11 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _physics_process(paso: float) -> void:
 	_recargar_dash(paso)
 	invulnerable = maxf(0.0, invulnerable - paso)
+	impacto_restante = maxf(0.0, impacto_restante - paso)
+	var terminando := interaccion_restante > 0.0
+	interaccion_restante = maxf(0.0, interaccion_restante - paso)
+	if terminando and interaccion_restante == 0.0:
+		_intentar_entrega_automatica()
 
 	if combo_reloj > 0.0:
 		combo_reloj -= paso
@@ -121,7 +133,7 @@ func _mover(paso: float) -> void:
 	elif Input.is_action_just_pressed("saltar"):
 		velocity.y = fuerza_salto
 
-	if Input.is_action_just_pressed("dash") and dash_cargas >= 1.0:
+	if Input.is_action_just_pressed("dash") and dash_cargas >= 1.0 and interaccion_restante <= 0.0 and impacto_restante <= 0.0:
 		_iniciar_dash(dir)
 		return
 
@@ -150,6 +162,8 @@ func _recargar_dash(paso: float) -> void:
 
 
 func _iniciar_dash(dir: Vector3) -> void:
+	if vida <= 0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
+		return
 	dash_cargas -= 1.0
 	dash_restante = dash_duracion
 	invulnerable = dash_duracion + 0.06
@@ -159,7 +173,7 @@ func _iniciar_dash(dir: Vector3) -> void:
 	dash_direccion.y = 0.0
 	dash_direccion = dash_direccion.normalized()
 	_mirar_hacia(dash_direccion, 1.0)
-	_reproducir("Soltar", 0.05, 2.2)
+	_reproducir("CorrerCargando" if is_instance_valid(paquete_cargado) else "Soltar", mezcla_paquetes, 2.2)
 
 
 func _mover_dash(paso: float) -> void:
@@ -171,6 +185,8 @@ func _mover_dash(paso: float) -> void:
 
 # ------------------------------------------------------------------- ataques
 func _leer_ataques() -> void:
+	if interaccion_restante > 0.0 or impacto_restante > 0.0:
+		return
 	if Input.is_action_just_pressed("atacar_fuerte") and not atacando:
 		_atacar(2, dano_fuerte, 0.55)
 	elif Input.is_action_just_pressed("atacar"):
@@ -181,6 +197,8 @@ func _leer_ataques() -> void:
 
 
 func _atacar(indice: int, dano: int, duracion: float) -> void:
+	if vida <= 0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
+		return
 	atacando = true
 	encadenar = false
 	combo = indice
@@ -221,10 +239,15 @@ func _aplicar_dano(dano: int) -> void:
 func recibir_dano(dano: int, _empuje: Vector3 = Vector3.ZERO) -> void:
 	if invulnerable > 0.0 or vida <= 0:
 		return
+	interaccion_restante = 0.0
+	impacto_restante = anim.get_animation("Aturdido").length / 1.8 if anim.has_animation("Aturdido") else 0.4
 	vida = maxi(0, vida - dano)
 	invulnerable = 0.5
 	vida_cambiada.emit(vida, vida_maxima)
 	if vida == 0:
+		if is_instance_valid(paquete_cargado):
+			paquete_cargado.soltar(global_position + Vector3(0.0, 0.25, 0.7))
+			paquete_cargado = null
 		murio.emit()
 		set_physics_process(false)
 		_reproducir("Aturdido", 0.1, 0.8)
@@ -239,6 +262,8 @@ func curar(cantidad: int) -> void:
 
 # --------------------------------------------------------------- paquetes
 func _interactuar_paquete() -> void:
+	if vida <= 0 or atacando or dash_restante > 0.0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
+		return
 	if paquete_cargado != null and not is_instance_valid(paquete_cargado):
 		paquete_cargado = null
 
@@ -253,7 +278,7 @@ func _interactuar_paquete() -> void:
 		if paquete_cargado.has_method("soltar"):
 			paquete_cargado.soltar(pos_suelta)
 		paquete_cargado = null
-		_reproducir("Soltar", 0.08, 1.4)
+		_iniciar_interaccion("Soltar")
 		return
 
 	var mejor: Node3D = null
@@ -271,7 +296,7 @@ func _interactuar_paquete() -> void:
 	if mejor != null and mejor.has_method("recoger"):
 		mejor.recoger(self)
 		paquete_cargado = mejor
-		_reproducir("Agarrar", 0.06, 1.5)
+		_iniciar_interaccion("Agarrar")
 
 
 func obtener_posicion_carga() -> Vector3:
@@ -283,27 +308,47 @@ func obtener_posicion_carga() -> Vector3:
 
 
 func entregar_paquete_cargado() -> Node:
+	if vida <= 0 or atacando or dash_restante > 0.0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
+		return null
 	if paquete_cargado == null or not is_instance_valid(paquete_cargado):
 		paquete_cargado = null
 		return null
 	var entregado := paquete_cargado
 	paquete_cargado = null
-	_reproducir("Soltar", 0.06, 1.6)
+	_iniciar_interaccion("Soltar")
 	return entregado
+
+
+func _iniciar_interaccion(nombre: String) -> void:
+	if not anim.has_animation(nombre):
+		return
+	# Reservar el clip completo: locomocion y pulsaciones repetidas no lo cortan.
+	interaccion_restante = anim.get_animation(nombre).length / velocidad_interaccion
+	_reproducir(nombre, mezcla_paquetes, velocidad_interaccion)
+
+
+func _intentar_entrega_automatica() -> void:
+	if not is_instance_valid(paquete_cargado):
+		return
+	# Si entro en una compuerta durante Agarrar, entregar al terminar el gesto.
+	for compuerta in get_tree().get_nodes_in_group("compuertas"):
+		if compuerta is CompuertaPaquetes and compuerta.zona_entrega.overlaps_body(self):
+			if compuerta.intentar_entregar_desde(self):
+				return
 
 
 # --------------------------------------------------------------- animaciones
 func _animar() -> void:
-	if atacando or dash_restante > 0.0:
+	if vida <= 0 or atacando or dash_restante > 0.0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
 		return
 	var cargando := paquete_cargado != null and is_instance_valid(paquete_cargado)
 	var plano := Vector3(velocity.x, 0.0, velocity.z).length()
 	if plano > 0.6:
 		var anim_mov := "CorrerCargando" if cargando and anim.has_animation("CorrerCargando") else "Correr"
-		_reproducir(anim_mov, 0.12, clampf(plano / velocidad, 0.7, 1.5))
+		_reproducir(anim_mov, mezcla_paquetes, clampf(plano / velocidad, 0.7, 1.5))
 	else:
 		var anim_quieto := "CargarIdle" if cargando and anim.has_animation("CargarIdle") else "Idle"
-		_reproducir(anim_quieto, 0.2, 1.0)
+		_reproducir(anim_quieto, mezcla_paquetes, 1.0)
 
 
 func _reproducir(nombre: String, mezcla := 0.1, escala := 1.0) -> void:

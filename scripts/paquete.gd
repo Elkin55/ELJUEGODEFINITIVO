@@ -17,6 +17,7 @@ enum Estado {
 	EN_CINTA,
 	CARGADO,
 	SUELTO,
+	ENTREGADO,
 }
 
 const NOMBRES_TIPO: Dictionary = {
@@ -35,6 +36,8 @@ const COLORES_TIPO: Dictionary = {
 
 @export var tipo: int = Tipo.DATOS
 @export var limite_x_cinta: float = 5.65
+@export_range(0.05, 0.5) var duracion_agarre: float = 0.25
+@export_range(0.05, 0.5) var duracion_suelta: float = 0.2
 
 @onready var malla: MeshInstance3D = $Malla
 @onready var etiqueta: Label3D = $Etiqueta
@@ -45,6 +48,11 @@ var velocidad_cinta: float = 1.4
 var portador: Node3D = null
 var tiempo_pulso: float = 0.0
 var _material: StandardMaterial3D
+var _origen_agarre: Vector3
+var _progreso_agarre: float = 1.0
+var _origen_suelta: Vector3
+var _destino_suelta: Vector3
+var _progreso_suelta: float = 1.0
 
 
 func _ready() -> void:
@@ -73,6 +81,8 @@ func obtener_color_tipo() -> Color:
 
 
 func recoger(nuevo_portador: Node3D) -> void:
+	_origen_agarre = global_position
+	_progreso_agarre = 0.0
 	portador = nuevo_portador
 	estado = Estado.CARGADO
 
@@ -80,8 +90,23 @@ func recoger(nuevo_portador: Node3D) -> void:
 func soltar(posicion_mundo: Vector3) -> void:
 	portador = null
 	estado = Estado.SUELTO
-	global_position = posicion_mundo
+	_origen_suelta = global_position
+	_destino_suelta = posicion_mundo
+	_progreso_suelta = 0.0
 	rotation = Vector3.ZERO
+
+
+func animar_entrega(destino: Vector3) -> void:
+	if estado == Estado.ENTREGADO:
+		return
+	estado = Estado.ENTREGADO
+	portador = null
+	remove_from_group("paquetes")
+	var transicion := create_tween().set_parallel()
+	transicion.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	transicion.tween_property(self, "global_position", destino, 0.25)
+	transicion.tween_property(self, "scale", Vector3.ZERO, 0.25)
+	transicion.chain().tween_callback(queue_free)
 
 
 func _physics_process(delta: float) -> void:
@@ -100,12 +125,16 @@ func _physics_process(delta: float) -> void:
 			if portador == null or not is_instance_valid(portador):
 				estado = Estado.SUELTO
 				return
+			var destino: Vector3 = portador.global_position + Vector3(0.0, 1.25, 0.0)
 			if portador.has_method("obtener_posicion_carga"):
-				global_position = portador.obtener_posicion_carga()
-			else:
-				global_position = portador.global_position + Vector3(0.0, 1.25, 0.0)
+				destino = portador.obtener_posicion_carga()
+			_progreso_agarre = minf(1.0, _progreso_agarre + delta / duracion_agarre)
+			global_position = _origen_agarre.lerp(destino, smoothstep(0.0, 1.0, _progreso_agarre))
 			malla.rotation.y += delta * 1.4
 		Estado.SUELTO:
+			if _progreso_suelta < 1.0:
+				_progreso_suelta = minf(1.0, _progreso_suelta + delta / duracion_suelta)
+				global_position = _origen_suelta.lerp(_destino_suelta, smoothstep(0.0, 1.0, _progreso_suelta))
 			malla.rotation.y += delta * 0.35
 
 
