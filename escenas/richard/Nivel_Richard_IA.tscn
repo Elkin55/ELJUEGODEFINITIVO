@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modelos/Zona2_ArenaCombate.glb" id="1_36xh5"]
+[ext_resource type="Script" path="res://scripts/ia/director_richard.gd" id="2_8xfbx"]
+[ext_resource type="PackedScene" path="res://escenas/richard/JefeMalware.tscn" id="3_02ex1"]
+[ext_resource type="PackedScene" path="res://escenas/richard/BotKillerV2.tscn" id="4_x0kda"]
+[ext_resource type="PackedScene" path="res://escenas/richard/BotTiradorV2.tscn" id="5_bq8iy"]
+[ext_resource type="PackedScene" path="res://escenas/richard/BotTanqueV2.tscn" id="6_1hv3s"]
+[ext_resource type="PackedScene" path="res://escenas/JugadorFPS.tscn" id="7_yihwv"]
+[ext_resource type="Script" path="res://scripts/jugador_fps.gd" id="8_e1dqf"]
+[ext_resource type="PackedScene" path="res://escenas/HudFPS.tscn" id="9_usrsr"]
+[ext_resource type="Script" path="res://scripts/hud_fps.gd" id="10_narko"]
+[ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="11_u5kgq"]
+[ext_resource type="Script" path="res://scripts/pausa.gd" id="12_3e16n"]
+[ext_resource type="Script" path="res://scripts/ia/navegacion_pruebas.gd" id="13_6a742"]
+[ext_resource type="Script" path="res://scripts/ia/hud_richard.gd" id="14_sb2p0"]
+
+[sub_resource type="Environment" id="Entorno"]
+background_mode = 1
+background_color = Color(0.035, 0.012, 0.055, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.32, 0.16, 0.48, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 3
+tonemap_white = 5.0
+ssao_enabled = true
+ssao_radius = 1.3
+ssao_intensity = 2.6
+glow_enabled = true
+glow_intensity = 1.0
+glow_strength = 1.05
+glow_bloom = 0.22
+glow_hdr_threshold = 0.95
+fog_enabled = true
+fog_light_color = Color(0.22, 0.06, 0.3, 1)
+fog_light_energy = 0.9
+fog_density = 0.022
+adjustment_enabled = true
+adjustment_contrast = 1.3
+adjustment_saturation = 1.45
+
+[node name="NivelRichardIA" type="Node3D" unique_id=1703945882]
+
+[node name="Entorno" type="WorldEnvironment" parent="." unique_id=1578843965]
+environment = SubResource("Entorno")
+
+[node name="LuzRelleno" type="DirectionalLight3D" parent="." unique_id=665889697]
+transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 10, 0)
+light_color = Color(0.85, 0.55, 1, 1)
+light_energy = 0.3
+shadow_enabled = true
+
+[node name="Escenario" type="Node3D" parent="." unique_id=1954679357 instance=ExtResource("1_36xh5")]
+
+[node name="Oleadas" type="Node3D" parent="." unique_id=1568957887]
+script = ExtResource("2_8xfbx")
+escena_jefe = ExtResource("3_02ex1")
+escena_enemigo = ExtResource("4_x0kda")
+escena_tirador = ExtResource("5_bq8iy")
+escena_tanque = ExtResource("6_1hv3s")
+
+[node name="Jugador" type="CharacterBody3D" parent="." unique_id=1188779517 instance=ExtResource("7_yihwv")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+collision_mask = 3
+script = ExtResource("8_e1dqf")
+
+[node name="Hud" type="CanvasLayer" parent="." unique_id=292640340 instance=ExtResource("9_usrsr")]
+script = ExtResource("10_narko")
+
+[node name="Pausa" type="CanvasLayer" parent="." unique_id=1664935346 instance=ExtResource("11_u5kgq")]
+layer = 10
+script = ExtResource("12_3e16n")
+
+[node name="NavegacionPruebas" type="Node3D" parent="." unique_id=1908468845]
+script = ExtResource("13_6a742")
+
+[node name="HudRichard" type="CanvasLayer" parent="." unique_id=1056481739]
+script = ExtResource("14_sb2p0")

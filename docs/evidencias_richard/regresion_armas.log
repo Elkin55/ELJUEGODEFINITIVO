@@ -1,0 +1,17 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK: el Tanque carga su vida, dano y velocidad propios
+OK: el Tanque usa su modelo de enemigos
+OK: un impacto ligero no interrumpe al Tanque y empuja menos
+OK: el Tanque termina su golpe ante impactos ligeros
+OK: un impacto fuerte interrumpe al Tanque
+OK: la escopeta dispone de una bala secundaria precisa
+OK: el secundario impacta una vez y aplica caida de dano
+OK: el secundario respeta su cadencia
+OK: el secundario vuelve a disparar tras la espera
+OK: el Tanque recibe el escalado de la oleada
+OK: la tercera oleada mezcla un Tanque con los otros enemigos
+[arena] oleada 1: 3 enemigos
+OK: la oleada no avanza si un enemigo muere durante la generacion
+OK: los enemigos restantes cuentan para la misma oleada
+Pruebas terminadas. Fallos: 0
