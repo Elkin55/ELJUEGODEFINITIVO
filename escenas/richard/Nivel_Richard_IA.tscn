@@ -14,6 +14,8 @@
 [ext_resource type="Script" path="res://scripts/pausa.gd" id="12_3e16n"]
 [ext_resource type="Script" path="res://scripts/ia/navegacion_pruebas.gd" id="13_6a742"]
 [ext_resource type="Script" path="res://scripts/ia/hud_richard.gd" id="14_sb2p0"]
+[ext_resource type="PackedScene" path="res://escenas/ambiente/EstiloArena.tscn" id="15_02ex1"]
+[ext_resource type="Script" path="res://scripts/ambiente/estilo_arena.gd" id="16_x0kda"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -76,3 +78,6 @@ script = ExtResource("13_6a742")
 
 [node name="HudRichard" type="CanvasLayer" parent="." unique_id=1056481739]
 script = ExtResource("14_sb2p0")
+
+[node name="EstiloArena" type="Node" parent="." unique_id=2058698127 instance=ExtResource("15_02ex1")]
+script = ExtResource("16_x0kda")

@@ -1,12 +1,17 @@
 [gd_scene format=3 uid="uid://c6qr54ep1v3nn"]
 
-[ext_resource type="PackedScene" uid="uid://bayh71hwudts0" path="res://modelos/Zona2_ArenaCombate.glb" id="1_zona"]
+[ext_resource type="PackedScene" path="res://modelos/Zona2_ArenaCombate.glb" id="1_zona"]
 [ext_resource type="PackedScene" path="res://escenas/JugadorFPS.tscn" id="2_jug"]
 [ext_resource type="PackedScene" path="res://escenas/HudFPS.tscn" id="3_hud"]
-[ext_resource type="Script" uid="uid://2vlr3a6lb33x" path="res://scripts/oleadas.gd" id="4_ol"]
+[ext_resource type="Script" path="res://scripts/oleadas.gd" id="4_ol"]
 [ext_resource type="PackedScene" path="res://escenas/Enemigo_Killer.tscn" id="5_ene"]
+[ext_resource type="Script" path="res://scripts/jugador_fps.gd" id="6_ceft0"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="6_pau"]
 [ext_resource type="PackedScene" path="res://escenas/Enemigo_Tirador.tscn" id="7_tir"]
+[ext_resource type="Script" path="res://scripts/hud_fps.gd" id="8_vq4kr"]
+[ext_resource type="Script" path="res://scripts/pausa.gd" id="10_hsins"]
+[ext_resource type="PackedScene" path="res://escenas/ambiente/EstiloArena.tscn" id="11_703yu"]
+[ext_resource type="Script" path="res://scripts/ambiente/estilo_arena.gd" id="12_4ml6t"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -43,16 +48,23 @@ light_color = Color(0.85, 0.55, 1, 1)
 light_energy = 0.3
 shadow_enabled = true
 
-[node name="Escenario" parent="." unique_id=1954679357 instance=ExtResource("1_zona")]
+[node name="Escenario" type="Node3D" parent="." unique_id=1954679357 instance=ExtResource("1_zona")]
 
 [node name="Oleadas" type="Node3D" parent="." unique_id=1568957887]
 script = ExtResource("4_ol")
 escena_enemigo = ExtResource("5_ene")
 escena_tirador = ExtResource("7_tir")
 
-[node name="Jugador" parent="." unique_id=1188779517 instance=ExtResource("2_jug")]
+[node name="Jugador" type="CharacterBody3D" parent="." unique_id=1188779517 instance=ExtResource("2_jug")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+script = ExtResource("6_ceft0")
 
-[node name="Hud" parent="." unique_id=292640340 instance=ExtResource("3_hud")]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=292640340 instance=ExtResource("3_hud")]
+script = ExtResource("8_vq4kr")
 
-[node name="Pausa" parent="." unique_id=1664935346 instance=ExtResource("6_pau")]
+[node name="Pausa" type="CanvasLayer" parent="." unique_id=1664935346 instance=ExtResource("6_pau")]
+layer = 10
+script = ExtResource("10_hsins")
+
+[node name="EstiloArena" type="Node" parent="." unique_id=2058698127 instance=ExtResource("11_703yu")]
+script = ExtResource("12_4ml6t")
