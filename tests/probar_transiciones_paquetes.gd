@@ -106,6 +106,8 @@ func probar() -> void:
 	paquete = load("res://escenas/Paquete.tscn").instantiate() as PaqueteDatos
 	paquete.position = jugador.position + Vector3(0.5, 1, 0)
 	mundo.add_child(paquete)
+	await physics_frame
+	await physics_frame
 	jugador._interactuar_paquete()
 	jugador.recibir_dano(1)
 	jugador._animar()

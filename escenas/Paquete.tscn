@@ -1,24 +1,40 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://bgwwfwmw0u7bc"]
 
-[ext_resource type="Script" path="res://scripts/paquete.gd" id="1_paquete"]
+[ext_resource type="Script" uid="uid://f6rlrx63jmts" path="res://scripts/paquete.gd" id="1_tyaem"]
 
-[sub_resource type="BoxMesh" id="CajaPaquete"]
+[sub_resource type="BoxMesh" id="BoxMesh_35r06"]
 size = Vector3(0.52, 0.42, 0.52)
 
-[node name="Paquete" type="Node3D"]
-script = ExtResource("1_paquete")
+[sub_resource type="BoxShape3D" id="BoxShape3D_id4ex"]
+size = Vector3(0.52, 0.42, 0.52)
 
-[node name="Malla" type="MeshInstance3D" parent="."]
-mesh = SubResource("CajaPaquete")
+[sub_resource type="SphereShape3D" id="SphereShape3D_rrfge"]
+radius = 2.6
 
-[node name="Etiqueta" type="Label3D" parent="."]
+[node name="Paquete" type="CharacterBody3D" unique_id=2048033563]
+collision_layer = 8
+script = ExtResource("1_tyaem")
+
+[node name="Malla" type="MeshInstance3D" parent="." unique_id=491652880]
+mesh = SubResource("BoxMesh_35r06")
+
+[node name="Etiqueta" type="Label3D" parent="." unique_id=2097400241]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
 billboard = 1
 text = "DATOS"
 font_size = 44
 outline_size = 10
 
-[node name="Luz" type="OmniLight3D" parent="."]
+[node name="Luz" type="OmniLight3D" parent="." unique_id=1128205744]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 light_energy = 1.4
 omni_range = 2.6
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=1427835431]
+shape = SubResource("BoxShape3D_id4ex")
+
+[node name="ZonaRecogida" type="Area3D" parent="." unique_id=190066133]
+collision_layer = 0
+
+[node name="Forma" type="CollisionShape3D" parent="ZonaRecogida" unique_id=1849218335]
+shape = SubResource("SphereShape3D_rrfge")

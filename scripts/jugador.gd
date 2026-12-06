@@ -51,6 +51,7 @@ var dash_restante := 0.0
 var dash_direccion := Vector3.ZERO
 var invulnerable := 0.0
 
+var _version_ataque: int = 0
 var atacando := false
 var combo := 0
 var combo_reloj := 0.0
@@ -167,8 +168,7 @@ func _iniciar_dash(dir: Vector3) -> void:
 	dash_cargas -= 1.0
 	dash_restante = dash_duracion
 	invulnerable = dash_duracion + 0.06
-	atacando = false
-	forma_golpe.disabled = true
+	_cancelar_ataque()
 	dash_direccion = dir if dir != Vector3.ZERO else -modelo.global_transform.basis.z
 	dash_direccion.y = 0.0
 	dash_direccion = dash_direccion.normalized()
@@ -199,6 +199,8 @@ func _leer_ataques() -> void:
 func _atacar(indice: int, dano: int, duracion: float) -> void:
 	if vida <= 0 or interaccion_restante > 0.0 or impacto_restante > 0.0:
 		return
+	_version_ataque += 1
+	var version := _version_ataque
 	atacando = true
 	encadenar = false
 	combo = indice
@@ -208,11 +210,11 @@ func _atacar(indice: int, dano: int, duracion: float) -> void:
 	velocity.x = dir.x * empuje_golpe
 	velocity.z = dir.z * empuje_golpe
 	await get_tree().create_timer(duracion * 0.3).timeout
-	if not is_inside_tree():
+	if not _ataque_vigente(version):
 		return
-	_aplicar_dano(dano)
+	_aplicar_dano(dano, version)
 	await get_tree().create_timer(duracion * 0.7).timeout
-	if not is_inside_tree():
+	if not _ataque_vigente(version):
 		return
 	atacando = false
 	combo_reloj = ventana_combo
@@ -222,23 +224,42 @@ func _atacar(indice: int, dano: int, duracion: float) -> void:
 		combo = (indice + 1) % COMBO_ANIMS.size()
 
 
-func _aplicar_dano(dano: int) -> void:
+func _ataque_vigente(version: int) -> bool:
+	return is_inside_tree() and vida > 0 and atacando and version == _version_ataque
+
+
+func _cancelar_ataque() -> void:
+	_version_ataque += 1
+	atacando = false
+	encadenar = false
+	forma_golpe.set_deferred("disabled", true)
+
+
+func _aplicar_dano(dano: int, version: int) -> void:
+	if not _ataque_vigente(version):
+		return
 	forma_golpe.disabled = false
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if not _ataque_vigente(version):
+		return
 	for cuerpo in zona_golpe.get_overlapping_bodies():
+		if not _ataque_vigente(version):
+			break
 		if cuerpo == self:
 			continue
 		if cuerpo.has_method("recibir_dano"):
 			var empuje := (cuerpo.global_position - global_position).normalized()
 			cuerpo.recibir_dano(dano, empuje)
-	forma_golpe.disabled = true
+	if version == _version_ataque:
+		forma_golpe.disabled = true
 
 
 # ---------------------------------------------------------------------- vida
 func recibir_dano(dano: int, _empuje: Vector3 = Vector3.ZERO) -> void:
 	if invulnerable > 0.0 or vida <= 0:
 		return
+	_cancelar_ataque()
 	interaccion_restante = 0.0
 	impacto_restante = anim.get_animation("Aturdido").length / 1.8 if anim.has_animation("Aturdido") else 0.4
 	vida = maxi(0, vida - dano)
@@ -286,7 +307,7 @@ func _interactuar_paquete() -> void:
 	for nodo in get_tree().get_nodes_in_group("paquetes"):
 		if not (nodo is Node3D):
 			continue
-		if int(nodo.get("estado")) == 1:
+		if not (nodo is PaqueteDatos) or not nodo.puede_recoger(self):
 			continue
 		var d := global_position.distance_to((nodo as Node3D).global_position)
 		if d < mejor_dist:
