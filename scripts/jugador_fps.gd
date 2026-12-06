@@ -89,6 +89,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		rotate_y(-e.relative.x * s)
 		cabeza.rotation.x = clampf(
 			cabeza.rotation.x - e.relative.y * s * invertida, -1.5, 1.5)
+		# el arma se queda atras cuando giras: eso es el balanceo
+		var br := camara.get_node_or_null("Brazos")
+		if br != null and br.has_method("avisar_raton"):
+			br.avisar_raton(e.relative)
 	elif e.is_action_pressed("liberar_raton"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:

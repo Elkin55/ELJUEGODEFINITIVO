@@ -1,113 +1,133 @@
 extends Node3D
 
-## Brazos de primera persona (viewmodel).
+## Brazos y armas en primera persona (viewmodel).
 ##
-## Los brazos cuelgan de la camara, no del cuerpo: es como lo hacen los
-## shooters y es lo que permite colocarlos exactamente donde se quieren
-## ver. El arma va enganchada al hueso de la muneca derecha, asi que
-## sigue a la mano sola. Encima de eso van los movimientos: bamboleo al
-## andar, patada al disparar, recarga e inspeccion.
+## Arquitectura, que es como lo hacen los shooters de verdad:
+##
+##   1. El arma cuelga de la MANO DERECHA (la dominante). Se ancla al
+##      hueso, no al reves.
+##   2. La mano IZQUIERDA se lleva por IK a un punto del arma (el
+##      guardamanos). Asi la izquierda sigue al arma cuando este se
+##      balancea, en vez de quedarse plantada en el aire.
+##   3. Encima de todo eso van los movimientos procedurales: balanceo de
+##      raton, bamboleo al andar, patada al disparar, caida al saltar y
+##      respiracion al estar quieto.
+##
+## El orden importa: primero se posa el brazo derecho, luego se calcula
+## donde quedo el arma, y solo entonces se resuelve la izquierda. Si se
+## hace al reves la mano izquierda va siempre un cuadro por detras.
 
-## Rig arms_rig (estilo Rigify): hand.R, f_index.01.R, thumb.01.R...
-const HUESO_MANO := "hand.R"
-const HUESO_PALMA := "f_middle.01.R"
+const HUESO_MANO := "hand."
 const BRAZO_SUP := "upper_arm."
 const BRAZO_INF := "forearm."
 const DEDOS := ["f_index", "f_middle", "f_ring", "f_pinky"]
 const PULGAR := "thumb"
 
-## Cada arma con su postura y su comportamiento.
-##
-## "largo"  metros de punta a punta del arma real
-## "agarre" donde cae la empunadura, como fraccion desde la culata
-##          (0.15 = casi en el extremo trasero, tipico de pistola)
-## "alza"   cuanto sube la empunadura desde la base del arma (0..1)
+## Cada arma: geometria, postura del brazo derecho y donde agarra la
+## izquierda. Las direcciones van en coordenadas de camara
+## (x derecha, y arriba, z hacia atras; -z es "al frente").
 const ARMAS := [
 	{   # 0 PUNO
 		"escena": "", "largo": 0.0, "agarre": 0.0, "alza": 0.0,
-		"pos": Vector3(0.05, -0.125, 0.035),
-		"patada": 0.05, "dos": true,
+		"sup": Vector3(0.30, -0.50, -0.81), "inf": Vector3(0.10, -0.18, -0.98),
+		"mano": Vector3(0.0, 0.0, -90.0),
+		"dos": false, "toma": Vector3.ZERO,
+		"patada": 0.045, "sacudida": 2.2,
 	},
 	{   # 1 CUCHILLO
 		"escena": "", "largo": 0.0, "agarre": 0.0, "alza": 0.0,
-		"pos": Vector3(0.06, -0.12, 0.02),
-		"patada": 0.04, "dos": false,
+		"sup": Vector3(0.26, -0.52, -0.81), "inf": Vector3(0.08, -0.16, -0.98),
+		"mano": Vector3(0.0, 0.0, -90.0),
+		"dos": false, "toma": Vector3.ZERO,
+		"patada": 0.035, "sacudida": 1.8,
 	},
 	{   # 2 PISTOLA
 		"escena": "res://modelos/armas/Gun_Pistol.fbx",
 		"largo": 0.20, "agarre": 0.16, "alza": 0.30,
-		"pos": Vector3(0.11, -0.17, -0.34),
-		"patada": 0.055, "dos": false,
+		"sup": Vector3(0.22, -0.52, -0.82), "inf": Vector3(0.05, -0.13, -0.99),
+		"mano": Vector3(0.0, 0.0, -90.0),
+		"dos": false, "toma": Vector3.ZERO,
+		"patada": 0.050, "sacudida": 2.6,
 	},
 	{   # 3 ESCOPETA (modelo de rifle)
 		"escena": "res://modelos/armas/Gun_Rifle.fbx",
 		"largo": 0.50, "agarre": 0.40, "alza": 0.26,
-		"pos": Vector3(0.085, -0.175, 0.05),
-		"patada": 0.10, "dos": true,
+		"sup": Vector3(0.24, -0.56, -0.79), "inf": Vector3(0.06, -0.15, -0.99),
+		"mano": Vector3(0.0, 0.0, -90.0),
+		"dos": true, "toma": Vector3(0.035, 0.01, -0.22),
+		"patada": 0.095, "sacudida": 5.0,
 	},
 	{   # 4 AMETRALLADORA (modelo SMG)
 		"escena": "res://modelos/armas/Gun_SMG_Ammo.fbx",
 		"largo": 0.38, "agarre": 0.34, "alza": 0.26,
-		"pos": Vector3(0.08, -0.165, 0.04),
-		"patada": 0.03, "dos": true,
+		"sup": Vector3(0.23, -0.55, -0.80), "inf": Vector3(0.06, -0.14, -0.99),
+		"mano": Vector3(0.0, 0.0, -90.0),
+		"dos": true, "toma": Vector3(0.035, 0.01, -0.17),
+		"patada": 0.028, "sacudida": 1.6,
 	},
 ]
 
+@export_group("Colocacion")
 @export var modelo: Node3D
-## Colocacion del modelo de brazos respecto a la camara.
-@export var sitio_brazos := Vector3(0.05, -0.115, 0.02)
-@export var giro_brazos := Vector3(0.0, 180.0, 0.0)  ## el rig mira al +Z
-@export var largo_brazo := 0.56     ## para escalar el rig a medida humana
-@export var escalar_rig := false    ## arms_rig ya viene en metros
-## Pose del brazo, en grados SOBRE la pose de reposo. Son rotaciones
-## locales (no poses globales): asi la malla se deforma como debe y el
-## rig no se retuerce. Se afinan mirando, hueso por hueso.
-@export var hombro_der := Vector3(0.22, -0.58, -0.78)
-@export var antebrazo_der := Vector3(0.04, -0.12, -0.99)
-@export var muneca_der := Vector3(0.0, -0.05, -1.0)
-@export var hombro_izq := Vector3(-0.30, -0.58, -0.76)
-@export var antebrazo_izq := Vector3(-0.06, -0.10, -0.99)
-@export var muneca_izq := Vector3(0.0, -0.05, -1.0)
-## Giro de la muneca respecto a la camara, para que la palma encare la
-## empunadura en vez de quedar de canto.
-@export var giro_mano := Vector3(0.0, 0.0, -90.0)
-## Donde se ancla el hombro derecho respecto a la camara.
-@export var sitio_hombro := Vector3(0.19, -0.14, 0.12)
-## En este rig el hueso corre por su Y local y los dedos cierran girando
-## sobre su Z local (medido en el esqueleto, no supuesto: los dedos se
-## abren en abanico sobre Z, asi que el barrido de cierre es ese).
+@export var sitio_hombro := Vector3(0.17, -0.115, 0.25)
+@export var giro_brazos := Vector3(0.0, 180.0, 0.0)   ## el rig mira al +Z
+@export var codo_der := Vector3(0.9, -0.8, 0.5)       ## hacia donde abre el codo
+@export var codo_izq := Vector3(-0.9, -0.8, 0.4)
+
+@export_group("Dedos")
 @export var curva_dedos := Vector3(85.0, 85.0, 60.0)
 @export var curva_pulgar := Vector3(34.0, 30.0, 26.0)
-@export var curva_indice := 0.6       ## el indice va al gatillo, cierra menos
+@export var curva_indice := 0.6       ## el indice se queda en el gatillo
 @export var eje_dedos := Vector3(0.0, 0.0, 1.0)
 @export var signo_dedos := 1.0
 @export var signo_pulgar := -1.0
-## Donde cae la empunadura dentro de la mano: 0 = muneca, 1 = nudillos.
-@export var palma := 0.62
-## Retoque fino del agarre, en vivo desde el inspector. Se suma a la
-## posicion de culata del arma activa; va en unidades del rig (1 ~ 5.6 cm).
+@export var palma := 0.62             ## 0 = muneca, 1 = nudillos
+
+@export_group("Movimiento procedural")
+## El balanceo de raton es lo que da peso al arma: el arma se queda atras
+## cuando giras y vuelve a su sitio con un muelle. El giro horizontal
+## pesa mas que el vertical, y el vertical mas que el ladeo.
+@export var balanceo_pos := Vector3(0.030, 0.022, 0.0)
+@export var balanceo_rot := Vector3(4.5, 7.0, 3.0)   ## grados: pitch, yaw, roll
+@export var balanceo_tope := 1.6
+@export var muelle_rigidez := 150.0
+@export var muelle_freno := 17.0
+@export var bamboleo_pos := Vector3(0.016, 0.012, 0.0)
+@export var bamboleo_rot := 2.2
+@export var ladeo_desplazo := 3.5     ## el arma se ladea al moverse de lado
+@export var caida_salto := 0.055      ## el arma baja al estar en el aire
+@export var respiracion := 0.004      ## movimiento minimo al estar quieto
 @export var ajuste_arma := Vector3.ZERO
 @export var ajuste_giro := Vector3.ZERO
-@export var invertir_canon := false   ## si el arma apunta hacia atras
+@export var invertir_canon := false
 
 var esqueleto: Skeleton3D
-var enganche: BoneAttachment3D
-var nudillos: BoneAttachment3D
-var soporte: Node3D
+var soporte: Node3D          ## nodo que lleva el arma, pegado a la mano
 var piezas: Array = []
 var material: StandardMaterial3D
 
 var arma_actual := 0
-var dos_manos := true
+var dos_manos := false
 var recargando := false
-var desfase := Vector3.ZERO
 var desfase_mano := Vector3.ZERO
-var balanceo := 0.0
 var jugador: CharacterBody3D
+var camara: Camera3D
+
+# --- estado del movimiento procedural -------------------------------------
+var muelle_pos := Vector3.ZERO       ## desplazamiento actual
+var muelle_vel := Vector3.ZERO       ## velocidad del muelle
+var muelle_rot := Vector3.ZERO
+var muelle_rot_vel := Vector3.ZERO
+var objetivo_pos := Vector3.ZERO     ## adonde tira el muelle (patada, recarga)
+var objetivo_rot := Vector3.ZERO
+var raton := Vector2.ZERO            ## giro de camara acumulado este cuadro
+var paso := 0.0
+var aliento := 0.0
 
 
 func _ready() -> void:
 	jugador = owner as CharacterBody3D
+	camara = get_parent() as Camera3D
 	if modelo == null:
 		modelo = get_node_or_null("Modelo")
 	if modelo == null:
@@ -117,171 +137,217 @@ func _ready() -> void:
 	if esqueleto == null:
 		push_warning("[brazos] el modelo no trae esqueleto")
 		return
-	_ajustar_escala()
 	modelo.rotation_degrees = giro_brazos
-	_medir_mano()
-	_crear_enganche()
+	_medir_hombro()
 	soporte = Node3D.new()
 	soporte.name = "Arma"
 	add_child(soporte)
 	_cargar_armas()
 
 
-func _buscar_esqueleto(n: Node) -> Skeleton3D:
-	if n is Skeleton3D:
-		return n
-	for h in n.get_children():
-		var r := _buscar_esqueleto(h)
-		if r != null:
-			return r
-	return null
-
-
-func _ajustar_escala() -> void:
-	## El rig viene en unidades de Blender: el brazo mide casi 10 en vez
-	## de medio metro. Se mide hombro->codo->muneca y se escala a medida.
-	if not escalar_rig:
-		return
-	var i_sup := esqueleto.find_bone(BRAZO_SUP + "R")
-	var i_inf := esqueleto.find_bone(BRAZO_INF + "R")
-	var i_man := esqueleto.find_bone(HUESO_MANO)
-	if i_sup < 0 or i_inf < 0 or i_man < 0:
-		return
-	var a := esqueleto.get_bone_global_rest(i_sup).origin
-	var b := esqueleto.get_bone_global_rest(i_inf).origin
-	var c := esqueleto.get_bone_global_rest(i_man).origin
-	var medido := a.distance_to(b) + b.distance_to(c)
-	if medido > 0.0001:
-		modelo.scale = Vector3.ONE * (largo_brazo / medido)
-
-
-func _medir_mano() -> void:
-	## Cada rig trae el origen donde le da la gana (este, en los pies).
-	## En vez de colocar el modelo a ojo, se mide donde queda la mano en
-	## reposo y se corre el modelo para que la mano caiga justo en el
-	## punto que se pide. Asi cambiar de rig no obliga a retocar nada.
-	# Con IK la mano va donde se le diga, asi que el modelo se ancla por
-	# el HOMBRO: se coloca detras y a la derecha de la camara, como el
-	# hombro de alguien que sostiene el arma.
-	var i := esqueleto.find_bone(BRAZO_SUP + "R")
-	if i < 0:
-		return
-	var reposo := esqueleto.get_bone_global_rest(i).origin
-	# el esqueleto cuelga del modelo: paso el punto a espacio del modelo
-	var esqueleto_en_modelo: Transform3D = \
-		modelo.global_transform.affine_inverse() * esqueleto.global_transform
-	var en_modelo: Vector3 = esqueleto_en_modelo * reposo
-	# y de ahi al espacio de los brazos, con el giro y la escala puestos
-	desfase_mano = modelo.basis * en_modelo
-
-
-func _crear_enganche() -> void:
-	var i := esqueleto.find_bone(HUESO_MANO)
-	if i < 0:
-		push_warning("[brazos] no encuentro el hueso %s" % HUESO_MANO)
-		return
-	enganche = BoneAttachment3D.new()
-	enganche.name = "Mano"
-	esqueleto.add_child(enganche)
-	enganche.bone_name = HUESO_MANO
-	if esqueleto.find_bone(HUESO_PALMA) >= 0:
-		nudillos = BoneAttachment3D.new()
-		nudillos.name = "Nudillos"
-		esqueleto.add_child(nudillos)
-		nudillos.bone_name = HUESO_PALMA
-
-
+# ===========================================================================
+#  CUADRO A CUADRO
+# ===========================================================================
 func _process(p: float) -> void:
-	_posar_brazo("R", hombro_der, antebrazo_der, muneca_der)
-	if dos_manos:
-		_posar_brazo("L", hombro_izq, antebrazo_izq, muneca_izq)
+	if esqueleto == null:
+		return
+	var d: Dictionary = ARMAS[arma_actual] if arma_actual < ARMAS.size() else ARMAS[0]
+
+	_mover_viewmodel(p)
+
+	# 1. brazo derecho: pose fija del arma + dedos cerrados
+	_apuntar(BRAZO_SUP + "R", d["sup"])
+	_apuntar(BRAZO_INF + "R", d["inf"])
+	_girar_mano("R", d["mano"])
 	_cerrar_mano("R", 1.0)
-	_brazo_izquierdo(dos_manos)
-	if dos_manos:
-		_cerrar_mano("L", -1.0)
+
+	# 2. el arma ya esta colgada de la mano: se actualiza su sitio
 	_colocar_arma()
-	_bambolear(p)
+
+	# 3. y solo ahora la izquierda, que va al arma (nunca antes: si no,
+	#    agarra donde el arma estaba el cuadro anterior)
+	if dos_manos:
+		_agarrar_con_izquierda(d)
+		_cerrar_mano("L", -1.0)
+	else:
+		_guardar_izquierda()
 
 
-func _posar_brazo(lado: String, sup: Vector3, inf: Vector3, mano: Vector3) -> void:
-	## Pose del brazo con rotaciones LOCALES sobre el reposo.
-	##
-	## Antes esto era IK con set_bone_global_pose y deformaba la malla:
-	## al imponer una base global se pierde la orientacion que el rig
-	## espera y el brazo sale estirado y retorcido. Tres rotaciones
-	## locales bien puestas dan la misma pose sin romper nada.
-	_apuntar(BRAZO_SUP + lado, sup)
-	_apuntar(BRAZO_INF + lado, inf)
-	_apuntar("hand." + lado, mano)
+func _mover_viewmodel(p: float) -> void:
+	## Todo el movimiento del arma sale de aqui. Se acumula en un muelle
+	## en vez de saltar de golpe: eso es lo que hace que pese.
+	var o := get_node_or_null("/root/Opciones")
+	var f_bamboleo := 1.0
+	var f_sacudida := 1.0
+	if o != null:
+		f_bamboleo = o.balanceo_camara
+		f_sacudida = o.sacudida
+
+	# --- balanceo por raton: el arma se retrasa respecto a la mirada
+	var retardo := Vector3(
+		-raton.x * balanceo_pos.x,
+		 raton.y * balanceo_pos.y,
+		 0.0)
+	var retardo_rot := Vector3(
+		 raton.y * balanceo_rot.x,
+		-raton.x * balanceo_rot.y,
+		-raton.x * balanceo_rot.z)
+	raton = raton.lerp(Vector2.ZERO, minf(1.0, 12.0 * p))
+
+	# --- bamboleo por paso: ocho tumbado, mas marcado cuanto mas corres
+	var v := 0.0
+	var eje_lateral := 0.0
+	if jugador != null:
+		if jugador.has_method("velocidad_plana"):
+			v = jugador.velocidad_plana()
+		eje_lateral = Input.get_axis("mover_izq", "mover_der")
+	var suelo: bool = jugador == null or jugador.is_on_floor()
+	var ritmo: float = minf(v / 11.0, 1.35) * f_bamboleo
+	if suelo:
+		paso += p * (2.0 + v * 1.15)
+	var vaiven := Vector3(
+		sin(paso) * bamboleo_pos.x,
+		absf(cos(paso)) * bamboleo_pos.y,
+		0.0) * ritmo
+
+	# --- respiracion: si estas quieto el arma no se congela
+	aliento += p * 1.3
+	var respira := Vector3(
+		sin(aliento * 0.7) * respiracion,
+		sin(aliento) * respiracion,
+		0.0) * (1.0 - minf(ritmo, 1.0))
+
+	# --- caida: en el aire el arma baja un poco
+	var aire := 0.0 if suelo else caida_salto
+
+	# --- ladeo al desplazarse de lado
+	var ladeo := -eje_lateral * ladeo_desplazo * f_bamboleo
+
+	# El muelle persigue la suma de todo, mas lo que metan patada/recarga.
+	var meta_pos := vaiven + respira + retardo + objetivo_pos + Vector3(0, -aire, 0)
+	var meta_rot := retardo_rot + objetivo_rot + Vector3(
+		sin(paso * 2.0) * bamboleo_rot * ritmo, 0.0, ladeo)
+	meta_pos = meta_pos.limit_length(balanceo_tope * 0.2)
+
+	# Muelle amortiguado para posicion y para giro. Un lerp llega y se
+	# para; un muelle se pasa un pelin y vuelve, y eso es lo que se lee
+	# como peso del arma.
+	var fza := (meta_pos - muelle_pos) * muelle_rigidez - muelle_vel * muelle_freno
+	muelle_vel += fza * p
+	muelle_pos += muelle_vel * p
+
+	var fza_rot := (meta_rot * f_sacudida - muelle_rot) * muelle_rigidez \
+		- muelle_rot_vel * muelle_freno
+	muelle_rot_vel += fza_rot * p
+	muelle_rot += muelle_rot_vel * p
+
+	# la patada vuelve sola a cero
+	objetivo_pos = objetivo_pos.lerp(Vector3.ZERO, minf(1.0, 9.0 * p))
+	objetivo_rot = objetivo_rot.lerp(Vector3.ZERO, minf(1.0, 9.0 * p))
+
+	modelo.position = sitio_hombro + muelle_pos - desfase_mano
+	modelo.rotation_degrees = giro_brazos + muelle_rot
 
 
+func avisar_raton(rel: Vector2) -> void:
+	## El jugador llama aqui con el movimiento del raton del cuadro.
+	raton += rel
+	raton = raton.limit_length(60.0)
+
+
+# ===========================================================================
+#  BRAZOS
+# ===========================================================================
 func _apuntar(hueso: String, hacia_camara: Vector3) -> void:
-	## Apunta el hueso en una direccion dada EN COORDENADAS DE CAMARA.
-	## Es mas fiable que dar angulos de Euler a ojo: se dice "el antebrazo
-	## va hacia adelante" y el resto lo calcula solo, sea cual sea la
-	## orientacion que traiga el rig.
+	## Apunta el hueso en una direccion dada EN COORDENADAS DE CAMARA,
+	## con una rotacion LOCAL sobre su reposo. Nada de poses globales:
+	## imponerlas pisa la orientacion que el rig necesita para deformar
+	## bien la malla, y el brazo sale estirado.
 	var i := esqueleto.find_bone(hueso)
 	if i < 0 or hacia_camara.length() < 0.0001:
 		return
-	var reposo := esqueleto.get_bone_rest(i)
-
-	# direccion pedida, llevada al espacio del hueso padre
 	var mundo: Vector3 = (global_transform.basis * hacia_camara).normalized()
 	var padre := esqueleto.get_bone_parent(i)
 	var base_padre: Basis = esqueleto.global_transform.basis
 	if padre >= 0:
 		base_padre = (esqueleto.global_transform * esqueleto.get_bone_global_pose(padre)).basis
 	var en_padre: Vector3 = (base_padre.inverse() * mundo).normalized()
-
-	# el hueso corre por su Y: giro que lleva su Y de reposo a la pedida
-	var y_reposo: Vector3 = reposo.basis.y.normalized()
-	var giro := Quaternion(y_reposo, en_padre)
-	esqueleto.set_bone_pose_rotation(
-		i, giro * reposo.basis.get_rotation_quaternion())
+	var reposo := esqueleto.get_bone_rest(i)
+	var giro := Quaternion(reposo.basis.y.normalized(), en_padre)
+	esqueleto.set_bone_pose_rotation(i, giro * reposo.basis.get_rotation_quaternion())
 
 
-func _brazo_izquierdo(visible_izq: bool) -> void:
-	## Con un arma de una mano el brazo izquierdo sobra y cruza la
-	## pantalla. Se encoge su hueso raiz y desaparece entero.
-	var i := esqueleto.find_bone(BRAZO_SUP + "L")
+func _girar_mano(lado: String, grados: Vector3) -> void:
+	var i := esqueleto.find_bone(HUESO_MANO + lado)
 	if i < 0:
 		return
-	esqueleto.set_bone_pose_scale(i, Vector3.ONE if visible_izq else Vector3.ONE * 0.001)
+	var reposo := esqueleto.get_bone_rest(i).basis.get_rotation_quaternion()
+	var giro := Quaternion(Basis.from_euler(Vector3(
+		deg_to_rad(grados.x), deg_to_rad(grados.y), deg_to_rad(grados.z))))
+	esqueleto.set_bone_pose_rotation(i, reposo * giro)
 
 
-func _colocar_arma() -> void:
-	## El arma no cuelga del hueso: vive en el espacio de la camara, con
-	## el canon ya apuntando al frente, y cada cuadro se mueve al punto
-	## donde esta la mano. Asi el arma siempre apunta recto (el disparo
-	## sale por donde se ve) y aun asi la mano la sujeta de verdad.
-	if soporte == null or enganche == null:
+func _agarrar_con_izquierda(d: Dictionary) -> void:
+	## IK de dos huesos para la mano izquierda, apuntando al guardamanos
+	## del arma. El resultado se aplica como DIRECCIONES locales, no como
+	## poses globales: misma pose, sin romper el deformado.
+	var i_sup := esqueleto.find_bone(BRAZO_SUP + "L")
+	var i_inf := esqueleto.find_bone(BRAZO_INF + "L")
+	var i_man := esqueleto.find_bone(HUESO_MANO + "L")
+	if i_sup < 0 or i_inf < 0 or i_man < 0 or soporte == null:
 		return
-	# La empunadura no va en la muneca sino en la palma, que es el punto
-	# entre la muneca y la raiz de los dedos. Ahi es donde cierra la mano.
-	var punto := enganche.global_position
-	if nudillos != null:
-		punto = punto.lerp(nudillos.global_position, palma)
-	soporte.position = to_local(punto) + ajuste_arma
-	soporte.rotation_degrees = ajuste_giro
+
+	# punto del arma donde agarra la izquierda, en mundo
+	var toma: Vector3 = soporte.global_transform * (d["toma"] as Vector3)
+
+	# hombro izquierdo en mundo
+	var hombro: Vector3 = (esqueleto.global_transform
+		* esqueleto.get_bone_global_pose(i_sup)).origin
+	var r_sup := esqueleto.get_bone_global_rest(i_sup)
+	var r_inf := esqueleto.get_bone_global_rest(i_inf)
+	var r_man := esqueleto.get_bone_global_rest(i_man)
+	var escala: float = esqueleto.global_transform.basis.get_scale().x
+	var l1: float = r_sup.origin.distance_to(r_inf.origin) * escala
+	var l2: float = r_inf.origin.distance_to(r_man.origin) * escala
+
+	var hacia := toma - hombro
+	var dist: float = clampf(hacia.length(), absf(l1 - l2) + 0.001, l1 + l2 - 0.001)
+	if dist < 0.0001:
+		return
+	var dir := hacia.normalized()
+
+	# angulo con que se abre el codo (ley del coseno)
+	var coseno: float = clampf(
+		(l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0)
+	var eje := dir.cross(global_transform.basis * codo_izq)
+	if eje.length() < 0.0001:
+		eje = dir.cross(Vector3.UP)
+	eje = eje.normalized()
+
+	var dir_sup := dir.rotated(eje, -acos(coseno))
+	var codo := hombro + dir_sup * l1
+	var dir_inf := (toma - codo).normalized()
+
+	# de mundo a coordenadas de camara, que es lo que come _apuntar
+	var a_camara := global_transform.basis.inverse()
+	_apuntar(BRAZO_SUP + "L", a_camara * dir_sup)
+	_apuntar(BRAZO_INF + "L", a_camara * dir_inf)
+	_girar_mano("L", Vector3(0.0, 0.0, 90.0))
 
 
-func _bambolear(p: float) -> void:
-	## El arma se mueve con el paso. Cuanto mas rapido vas, mas se nota.
-	var v := 0.0
-	if jugador != null and jugador.has_method("velocidad_plana"):
-		v = jugador.velocidad_plana()
-	balanceo += p * (5.0 + v * 0.7)
-	var fuerza: float = minf(v / 11.0, 1.3)
-	var vaiven := Vector3(sin(balanceo) * 0.014, absf(cos(balanceo)) * 0.010, 0.0) * fuerza
-	# el modelo se ancla por el hombro; la mano la lleva la IK
-	var meta := sitio_hombro + vaiven * 0.4 - desfase_mano
-	modelo.position = modelo.position.lerp(meta, 14.0 * p)
+func _guardar_izquierda() -> void:
+	## Con un arma de una mano el brazo izquierdo sobra: se encoge y
+	## desaparece en vez de quedarse cruzando la pantalla.
+	var i := esqueleto.find_bone(BRAZO_SUP + "L")
+	if i >= 0:
+		esqueleto.set_bone_pose_scale(i, Vector3.ONE * 0.001)
 
 
-# -------------------------------------------------------------------- dedos
 func _cerrar_mano(lado: String, signo: float) -> void:
-	## Una mano que agarra no cierra todos los dedos igual: el indice se
-	## queda en el gatillo y el pulgar cruza por encima oponiendose.
+	if lado == "L":
+		var i := esqueleto.find_bone(BRAZO_SUP + "L")
+		if i >= 0:
+			esqueleto.set_bone_pose_scale(i, Vector3.ONE)
 	for dedo in DEDOS:
 		var mengua := curva_indice if dedo == "f_index" and lado == "R" else 1.0
 		for falange in range(1, 4):
@@ -301,7 +367,49 @@ func _curvar(hueso: String, grados: float) -> void:
 		i, reposo * Quaternion(eje_dedos.normalized(), deg_to_rad(grados)))
 
 
-# -------------------------------------------------------------------- armas
+func _buscar_esqueleto(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for h in n.get_children():
+		var r := _buscar_esqueleto(h)
+		if r != null:
+			return r
+	return null
+
+
+func _medir_hombro() -> void:
+	## El rig trae el origen en los pies. Se mide donde queda el hombro
+	## en reposo y se corre el modelo para anclarlo donde se pida.
+	var i := esqueleto.find_bone(BRAZO_SUP + "R")
+	if i < 0:
+		return
+	var reposo := esqueleto.get_bone_global_rest(i).origin
+	var en_modelo: Vector3 = (modelo.global_transform.affine_inverse()
+		* esqueleto.global_transform) * reposo
+	desfase_mano = modelo.basis * en_modelo
+
+
+# ===========================================================================
+#  ARMAS
+# ===========================================================================
+func _colocar_arma() -> void:
+	## El arma va a la palma: el punto entre la muneca y los nudillos.
+	if soporte == null:
+		return
+	var i_man := esqueleto.find_bone(HUESO_MANO + "R")
+	var i_nud := esqueleto.find_bone("f_middle.01.R")
+	if i_man < 0:
+		return
+	var t_man: Transform3D = esqueleto.global_transform * esqueleto.get_bone_global_pose(i_man)
+	var punto := t_man.origin
+	if i_nud >= 0:
+		var t_nud: Transform3D = esqueleto.global_transform * esqueleto.get_bone_global_pose(i_nud)
+		punto = punto.lerp(t_nud.origin, palma)
+	soporte.global_position = punto
+	soporte.rotation_degrees = ajuste_giro
+	soporte.position += ajuste_arma
+
+
 func _cargar_armas() -> void:
 	material = _material_armas()
 	for datos in ARMAS:
@@ -321,31 +429,23 @@ func _cargar_armas() -> void:
 
 
 func _encajar(pieza: Node3D, datos: Dictionary) -> void:
-	## Aqui esta la clave del agarre, y no se adivina nada: se mide la
-	## caja del modelo, se averigua cual de sus tres ejes es el canon (el
-	## mas largo), se gira ese eje hacia adelante y se corre el arma para
-	## que la empunadura caiga en el origen, que es donde va la mano.
-	## Sirve igual para cualquier FBX que llegue despues.
+	## Se mide la caja del modelo, se averigua cual eje es el canon (el
+	## mas largo), se gira al frente y se corre el arma para que la
+	## empunadura caiga en el origen, que es donde va la mano. Sirve con
+	## cualquier FBX que llegue despues sin tocar codigo.
 	var caja: Variant = _caja(pieza, Transform3D.IDENTITY)
 	if caja == null:
 		return
 	var tam: Vector3 = (caja as AABB).size
-
-	# Ordenar los ejes: el mas largo es el canon, el mas corto el ancho.
 	var ejes := [0, 1, 2]
 	ejes.sort_custom(func(a, b): return tam[a] > tam[b])
-	var i_canon: int = ejes[0]
-	var i_alto: int = ejes[1]
-	var i_ancho: int = ejes[2]
-
-	# Base que lleva el canon a -Z, el alto a +Y y el ancho a +X.
 	var col := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
-	col[i_canon] = Vector3(0.0, 0.0, -1.0)
-	col[i_alto] = Vector3(0.0, 1.0, 0.0)
-	col[i_ancho] = Vector3(1.0, 0.0, 0.0)
+	col[ejes[0]] = Vector3(0.0, 0.0, -1.0)
+	col[ejes[1]] = Vector3(0.0, 1.0, 0.0)
+	col[ejes[2]] = Vector3(1.0, 0.0, 0.0)
 	var base := Basis(col[0], col[1], col[2])
-	if base.determinant() < 0.0:          # que no salga reflejada
-		col[i_ancho] = -col[i_ancho]
+	if base.determinant() < 0.0:
+		col[ejes[2]] = -col[ejes[2]]
 		base = Basis(col[0], col[1], col[2])
 	if invertir_canon:
 		base = Basis(Vector3.UP, PI) * base
@@ -355,33 +455,26 @@ func _encajar(pieza: Node3D, datos: Dictionary) -> void:
 	if largo <= 0.0001:
 		return
 	var f: float = float(datos["largo"]) / largo
-
-	# Empunadura: centrada a lo ancho, algo por encima de la base del
-	# arma, y a tantos por ciento del extremo trasero.
 	var agarre := Vector3(
 		girada.position.x + girada.size.x * 0.5,
 		girada.position.y + girada.size.y * float(datos["alza"]),
 		girada.end.z - largo * float(datos["agarre"]))
-
 	pieza.basis = base.scaled(Vector3.ONE * f)
 	pieza.position = -agarre * f
 
 
 func _material_armas() -> StandardMaterial3D:
-	## Las tres armas comparten el atlas Batch1. El ORM trae tres mapas
-	## en un PNG: oclusion en rojo, rugosidad en verde y metal en azul.
+	## Atlas Batch1: el ORM trae tres mapas en un PNG (oclusion en rojo,
+	## rugosidad en verde, metal en azul).
 	const BASE := "res://modelos/armas/T_Guns_Batch1_"
 	var m := StandardMaterial3D.new()
-
 	var color := load(BASE + "BaseColor.png") as Texture2D
 	if color != null:
 		m.albedo_texture = color
-
 	var normal := load(BASE + "Normal.png") as Texture2D
 	if normal != null:
 		m.normal_enabled = true
 		m.normal_texture = normal
-
 	var orm := load(BASE + "ORM.png") as Texture2D
 	if orm != null:
 		m.ao_enabled = true
@@ -394,29 +487,9 @@ func _material_armas() -> StandardMaterial3D:
 		m.metallic_texture = orm
 		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		m.metallic_specular = 0.6
-
-	# El mapa emisivo queda desactivado: en estos modelos cubre casi toda
-	# la pieza, asi que encendido tinta el arma entera y tapa la textura
-	# de color. El brillo lo pone el fogonazo del disparo.
+	# el emisivo queda apagado: cubre casi toda la pieza y tinta el arma
 	m.emission_enabled = false
-
 	return m
-
-
-func _escalar(pieza: Node3D, largo: float) -> void:
-	# Hay que medir con las transformaciones internas aplicadas: estos
-	# FBX traen escala 100 metida en los hijos.
-	var caja: Variant = _caja(pieza, Transform3D.IDENTITY)
-	if caja == null:
-		return
-	var tam: Vector3 = caja.size
-	var mayor: float = maxf(tam.x, maxf(tam.y, tam.z))
-	if mayor <= 0.0001:
-		return
-	# El arma cuelga del hueso, que ya viene con la escala del rig
-	# encima. Hay que compensarla o el arma sale de un centimetro.
-	var rig: float = modelo.scale.x if modelo != null and modelo.scale.x > 0.0 else 1.0
-	pieza.scale = Vector3.ONE * (largo / mayor / rig)
 
 
 func _caja(n: Node, acum: Transform3D) -> Variant:
@@ -441,65 +514,61 @@ func _pintar(n: Node) -> void:
 		_pintar(h)
 
 
-# ------------------------------------------------------------------ publico
+# ===========================================================================
+#  PUBLICO
+# ===========================================================================
 func mostrar_arma(indice: int) -> void:
-	arma_actual = indice
+	arma_actual = clampi(indice, 0, ARMAS.size() - 1)
 	for i in range(piezas.size()):
 		if piezas[i] != null:
-			piezas[i].visible = (i == indice)
-	if indice < 0 or indice >= ARMAS.size():
-		return
-	var d: Dictionary = ARMAS[indice]
-	dos_manos = d["dos"]
-	sitio_brazos = d["pos"]
-	if modelo != null:
-		modelo.rotation_degrees = giro_brazos
-	# Sacarla: entra desde abajo en vez de aparecer de golpe.
-	desfase = Vector3(0.0, -0.20, 0.10)
-	var t := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t.tween_property(self, "desfase", Vector3.ZERO, 0.22)
+			piezas[i].visible = (i == arma_actual)
+	dos_manos = ARMAS[arma_actual]["dos"]
+	# sacarla: entra desde abajo en vez de aparecer de golpe
+	objetivo_pos += Vector3(0.0, -0.16, 0.07)
+	objetivo_rot += Vector3(-16.0, 0.0, 0.0)
 
 
 func patada() -> void:
+	## Retroceso: el arma salta hacia atras y arriba. Se mete en el
+	## objetivo del muelle, asi que sale y vuelve sola con peso.
 	if recargando or arma_actual >= ARMAS.size():
 		return
-	var fuerza: float = ARMAS[arma_actual]["patada"]
-	var t := create_tween().set_trans(Tween.TRANS_QUAD)
-	t.tween_property(self, "desfase",
-		Vector3(0.0, fuerza * 0.35, fuerza), 0.035).set_ease(Tween.EASE_OUT)
-	t.tween_property(self, "desfase", Vector3.ZERO, 0.11).set_ease(Tween.EASE_IN_OUT)
+	var d: Dictionary = ARMAS[arma_actual]
+	var fuerza: float = d["patada"]
+	var giro: float = d["sacudida"]
+	objetivo_pos += Vector3(randf_range(-0.004, 0.004), fuerza * 0.3, fuerza)
+	objetivo_rot += Vector3(-giro, randf_range(-giro, giro) * 0.3, randf_range(-1.0, 1.0))
 
 
 func recargar() -> void:
-	## Baja el arma, golpe seco del cargador y vuelta a la postura.
 	if recargando or arma_actual < 2:
 		return
 	recargando = true
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(self, "desfase", Vector3(-0.03, -0.13, 0.06), 0.22) \
+	t.tween_property(self, "objetivo_pos", Vector3(-0.03, -0.11, 0.05), 0.22) \
 		.set_ease(Tween.EASE_OUT)
-	t.tween_interval(0.18)
-	t.tween_property(self, "desfase", Vector3(0.0, -0.17, 0.02), 0.09) \
+	t.parallel().tween_property(self, "objetivo_rot", Vector3(26.0, -14.0, 0.0), 0.22)
+	t.tween_interval(0.2)
+	t.tween_property(self, "objetivo_pos", Vector3(0.0, -0.16, 0.02), 0.09) \
 		.set_ease(Tween.EASE_IN)
-	t.tween_interval(0.1)
-	t.tween_property(self, "desfase", Vector3.ZERO, 0.25).set_ease(Tween.EASE_IN_OUT)
+	t.tween_interval(0.12)
+	t.tween_property(self, "objetivo_pos", Vector3.ZERO, 0.25).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(self, "objetivo_rot", Vector3.ZERO, 0.25)
 	await t.finished
 	recargando = false
 
 
 func inspeccionar() -> void:
-	## Gira el arma para verla. Puro adorno, pero da gusto.
 	if recargando:
 		return
 	recargando = true
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC)
-	t.tween_property(self, "desfase", Vector3(-0.05, 0.04, 0.12), 0.3) \
+	t.tween_property(self, "objetivo_pos", Vector3(-0.05, 0.03, 0.10), 0.3) \
 		.set_ease(Tween.EASE_OUT)
-	t.tween_property(modelo, "rotation_degrees:y", giro_brazos.y + 55.0, 0.4)
-	t.tween_interval(0.12)
-	t.tween_property(modelo, "rotation_degrees:y", giro_brazos.y, 0.3)
-	t.parallel().tween_property(self, "desfase", Vector3.ZERO, 0.3) \
-		.set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(self, "objetivo_rot", Vector3(10.0, 55.0, -18.0), 0.3)
+	t.tween_interval(0.25)
+	t.tween_property(self, "objetivo_pos", Vector3.ZERO, 0.3).set_ease(Tween.EASE_IN_OUT)
+	t.parallel().tween_property(self, "objetivo_rot", Vector3.ZERO, 0.3)
 	await t.finished
 	recargando = false
 
