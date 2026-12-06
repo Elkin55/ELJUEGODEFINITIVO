@@ -122,7 +122,7 @@ func _direccion_deseada() -> Vector3:
 	var derecha := base.x
 	adelante.y = 0.0
 	derecha.y = 0.0
-	return (derecha * eje.x + adelante * eje.y).normalized()
+	return (derecha * eje.x - adelante * eje.y).normalized()
 
 
 func _mover(paso: float) -> void:

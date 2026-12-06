@@ -1,6 +1,6 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://bf1uph5aje733"]
 
-[ext_resource type="Script" path="res://scripts/compuerta_paquetes.gd" id="1_compuerta"]
+[ext_resource type="Script" uid="uid://p6tksiu3ogds" path="res://scripts/compuerta_paquetes.gd" id="1_compuerta"]
 
 [sub_resource type="BoxShape3D" id="ZonaEntregaShape"]
 size = Vector3(2.4, 2.2, 2.4)
@@ -14,44 +14,52 @@ size = Vector3(0.22, 2.2, 0.28)
 [sub_resource type="BoxMesh" id="DintelArcoMesh"]
 size = Vector3(2.3, 0.24, 0.34)
 
-[node name="CompuertaPaquetes" type="Node3D"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_mqmpt"]
+size = Vector3(2.1, 0.08, 2.1)
+
+[node name="CompuertaPaquetes" type="Node3D" unique_id=1417233589]
 script = ExtResource("1_compuerta")
 
-[node name="ZonaEntrega" type="Area3D" parent="."]
+[node name="ZonaEntrega" type="Area3D" parent="." unique_id=1898171383]
 collision_layer = 0
-collision_mask = 1
 
-[node name="Forma" type="CollisionShape3D" parent="ZonaEntrega"]
+[node name="Forma" type="CollisionShape3D" parent="ZonaEntrega" unique_id=1385517585]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 shape = SubResource("ZonaEntregaShape")
 
-[node name="Plataforma" type="MeshInstance3D" parent="."]
+[node name="Plataforma" type="MeshInstance3D" parent="." unique_id=1002936994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
 mesh = SubResource("PlataformaMesh")
 
-[node name="Arco" type="Node3D" parent="."]
+[node name="Arco" type="Node3D" parent="." unique_id=1805624802]
 
-[node name="PilarIzq" type="MeshInstance3D" parent="Arco"]
+[node name="PilarIzq" type="MeshInstance3D" parent="Arco" unique_id=151350778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.04, 1.1, 0)
 mesh = SubResource("PilarArcoMesh")
 
-[node name="PilarDer" type="MeshInstance3D" parent="Arco"]
+[node name="PilarDer" type="MeshInstance3D" parent="Arco" unique_id=1341567249]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.04, 1.1, 0)
 mesh = SubResource("PilarArcoMesh")
 
-[node name="Dintel" type="MeshInstance3D" parent="Arco"]
+[node name="Dintel" type="MeshInstance3D" parent="Arco" unique_id=1293045342]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.22, 0)
 mesh = SubResource("DintelArcoMesh")
 
-[node name="Etiqueta" type="Label3D" parent="."]
+[node name="Etiqueta" type="Label3D" parent="." unique_id=1109553476]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.68, 0)
 billboard = 1
 text = "COMPUERTA
 DATOS"
 font_size = 54
-outline_size = 12
 
-[node name="Luz" type="OmniLight3D" parent="."]
+[node name="Luz" type="OmniLight3D" parent="." unique_id=1563717919]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 light_energy = 1.6
 omni_range = 4.2
+
+[node name="CuerpoPlataforma" type="StaticBody3D" parent="." unique_id=501948453]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+collision_mask = 0
+
+[node name="Colision" type="CollisionShape3D" parent="CuerpoPlataforma" unique_id=650124458]
+shape = SubResource("BoxShape3D_mqmpt")
