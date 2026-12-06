@@ -54,7 +54,7 @@ const ARMAS := [
 		"largo": 0.50, "agarre": 0.40, "alza": 0.26,
 		"sup": Vector3(0.24, -0.56, -0.79), "inf": Vector3(0.06, -0.15, -0.99),
 		"mano": Vector3(0.0, 0.0, -90.0),
-		"dos": true, "toma": Vector3(0.035, 0.01, -0.22),
+		"dos": true, "toma": Vector3(0.11, 0.025, -0.19),
 		"patada": 0.095, "sacudida": 5.0,
 	},
 	{   # 4 AMETRALLADORA (modelo SMG)
@@ -62,7 +62,7 @@ const ARMAS := [
 		"largo": 0.38, "agarre": 0.34, "alza": 0.26,
 		"sup": Vector3(0.23, -0.55, -0.80), "inf": Vector3(0.06, -0.14, -0.99),
 		"mano": Vector3(0.0, 0.0, -90.0),
-		"dos": true, "toma": Vector3(0.035, 0.01, -0.17),
+		"dos": true, "toma": Vector3(0.11, 0.025, -0.14),
 		"patada": 0.028, "sacudida": 1.6,
 	},
 ]
@@ -99,9 +99,15 @@ const ARMAS := [
 @export var respiracion := 0.004      ## movimiento minimo al estar quieto
 @export var ajuste_arma := Vector3.ZERO
 @export var ajuste_giro := Vector3.ZERO
+@export var ajuste_mano := Vector3.ZERO   ## retoque de muneca, en vivo
+## Donde cae la empunadura dentro del puno, medido en el marco del hueso
+## de la mano (y = hacia los nudillos, x/z = a los lados de la palma).
+@export var agarre_en_mano := Vector3(0.0, 0.0, 0.0)
+@export var ajuste_toma := Vector3.ZERO   ## retoque del punto de la izquierda
 @export var invertir_canon := false
 
 var esqueleto: Skeleton3D
+var ejes_cierre := {}        ## eje de cierre medido, por hueso
 var soporte: Node3D          ## nodo que lleva el arma, pegado a la mano
 var piezas: Array = []
 var material: StandardMaterial3D
@@ -158,7 +164,7 @@ func _process(p: float) -> void:
 	# 1. brazo derecho: pose fija del arma + dedos cerrados
 	_apuntar(BRAZO_SUP + "R", d["sup"])
 	_apuntar(BRAZO_INF + "R", d["inf"])
-	_girar_mano("R", d["mano"])
+	_girar_mano("R", (d["mano"] as Vector3) + ajuste_mano)
 	_cerrar_mano("R", 1.0)
 
 	# 2. el arma ya esta colgada de la mano: se actualiza su sitio
@@ -298,7 +304,7 @@ func _agarrar_con_izquierda(d: Dictionary) -> void:
 		return
 
 	# punto del arma donde agarra la izquierda, en mundo
-	var toma: Vector3 = soporte.global_transform * (d["toma"] as Vector3)
+	var toma: Vector3 = soporte.global_transform * ((d["toma"] as Vector3) + ajuste_toma)
 
 	# hombro izquierdo en mundo
 	var hombro: Vector3 = (esqueleto.global_transform
@@ -364,7 +370,30 @@ func _curvar(hueso: String, grados: float) -> void:
 		return
 	var reposo := esqueleto.get_bone_rest(i).basis.get_rotation_quaternion()
 	esqueleto.set_bone_pose_rotation(
-		i, reposo * Quaternion(eje_dedos.normalized(), deg_to_rad(grados)))
+		i, reposo * Quaternion(_eje_cierre(i), deg_to_rad(grados)))
+
+
+func _eje_cierre(i: int) -> Vector3:
+	## Eje sobre el que cierra un dedo, medido del propio rig.
+	##
+	## Un dedo se cierra girando sobre el eje que cruza la mano de lado a
+	## lado (del menique al indice). Cada rig pone ese eje en un sitio
+	## distinto -el anterior lo tenia en Z local y este en X-, asi que en
+	## vez de escribir el numero a mano se calcula una vez y se guarda.
+	if ejes_cierre.has(i):
+		return ejes_cierre[i]
+	var eje := eje_dedos.normalized()
+	var i_ind := esqueleto.find_bone("f_index.01.R")
+	var i_men := esqueleto.find_bone("f_pinky.01.R")
+	if i_ind >= 0 and i_men >= 0:
+		var cruza: Vector3 = (esqueleto.get_bone_global_rest(i_ind).origin
+			- esqueleto.get_bone_global_rest(i_men).origin).normalized()
+		var local: Vector3 = esqueleto.get_bone_global_rest(i).basis.inverse() * cruza
+		local.y = 0.0     # quitar lo que va a lo largo del hueso
+		if local.length() > 0.01:
+			eje = local.normalized()
+	ejes_cierre[i] = eje
+	return eje
 
 
 func _buscar_esqueleto(n: Node) -> Skeleton3D:
@@ -401,10 +430,20 @@ func _colocar_arma() -> void:
 	if i_man < 0:
 		return
 	var t_man: Transform3D = esqueleto.global_transform * esqueleto.get_bone_global_pose(i_man)
+	# El hueco del puno -donde entra una empunadura- cae entre la base de
+	# la mano y la falange media del dedo corazon ya cerrado. Se saca de
+	# los propios huesos, asi que vale aunque cambie el rig o la pose.
 	var punto := t_man.origin
-	if i_nud >= 0:
-		var t_nud: Transform3D = esqueleto.global_transform * esqueleto.get_bone_global_pose(i_nud)
-		punto = punto.lerp(t_nud.origin, palma)
+	var i_med := esqueleto.find_bone("f_middle.02.R")
+	if i_med >= 0:
+		var t_med: Transform3D = esqueleto.global_transform \
+			* esqueleto.get_bone_global_pose(i_med)
+		punto = t_man.origin.lerp(t_med.origin, palma)
+	elif i_nud >= 0:
+		var t_nud: Transform3D = esqueleto.global_transform \
+			* esqueleto.get_bone_global_pose(i_nud)
+		punto = t_man.origin.lerp(t_nud.origin, palma)
+	punto += t_man.basis * agarre_en_mano
 	soporte.global_position = punto
 	soporte.rotation_degrees = ajuste_giro
 	soporte.position += ajuste_arma
