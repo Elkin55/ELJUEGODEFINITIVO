@@ -2,6 +2,8 @@
 
 Fecha de verificación: **6 de diciembre de 2026**. Motor: **Godot 4.7.2 stable**.
 
+Versión para compartir en un solo archivo: [descargar Word con las ocho imágenes incrustadas](ENTREGA_RICHARD_PL1_U2.docx).
+
 Rama: `feat/ia-avanzada-armas-v2`, creada desde `origin/main` en `7657ca4` después de actualizar el repositorio. La implementación v1 de bots, tanque y armas ya estaba incorporada en `main`.
 
 ## Abrir y probar
