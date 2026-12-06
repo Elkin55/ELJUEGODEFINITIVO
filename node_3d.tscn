@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://do7e2vqt8urhf" path="res://Personaje.glb" id="2_jka67"]
 [ext_resource type="Script" uid="uid://l4fe20g46w5p" path="res://area_3d.gd" id="3_i5arm"]
 [ext_resource type="PackedScene" uid="uid://k0pgem253t8s" path="res://Personaje33.glb" id="4_wc5p8"]
+[ext_resource type="Script" uid="uid://dshs6bq0bih2r" path="res://player_controller.gd" id="5_player"]
+[ext_resource type="Script" uid="uid://uc0aqwgi2qxp" path="res://data_package.gd" id="6_package"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_jsk3o"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -24,6 +26,20 @@ radius = 35.0
 [sub_resource type="SphereShape3D" id="SphereShape3D_1uybm"]
 radius = 35.0
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_paquete"]
+albedo_color = Color(0.95, 0.2, 0.08, 1)
+emission_enabled = true
+emission = Color(0.95, 0.06, 0.01, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_paquete"]
+size = Vector3(8, 8, 8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_paquete"]
+size = Vector3(9, 9, 9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cuarentena"]
+size = Vector3(26, 18, 26)
+
 [node name="Node3D" type="Node3D" unique_id=56217797]
 script = ExtResource("1_jka67")
 
@@ -35,10 +51,11 @@ transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545
 shadow_enabled = true
 
 [node name="Escenario_FirewallFisico" parent="." unique_id=1049168212 instance=ExtResource("1_r3fl7")]
-transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 85.97114, 99.58971, 165.59117)
+transform = Transform3D(20, 0, 0, 0, 20, 0, 0, 0, 20, 85.52804, 151.535, 165.72324)
 
 [node name="Personaje" parent="." unique_id=225410021 instance=ExtResource("2_jka67")]
 transform = Transform3D(0.5, 0, 0, 0, 0.49897113, -0.032059442, 0, 0.032059442, 0.49897113, 13.619011, 157.21811, 202.35005)
+script = ExtResource("5_player")
 
 [node name="Skeleton3D" parent="Personaje/Armature" parent_id_path=PackedInt32Array(225410021, 1645497911) index="0" unique_id=1465737424]
 bones/0/position = Vector3(0.0002284944, 0.002201049, -0.5779161)
@@ -79,7 +96,6 @@ bones/39/rotation = Quaternion(-0.085323974, 1.4976266e-08, -1.16974945e-07, 0.9
 
 [node name="Area3D" type="Area3D" parent="Personaje" unique_id=2062734269]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 46.55414, -2.9911804)
-script = ExtResource("3_i5arm")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Personaje/Area3D" unique_id=644005967]
 shape = SubResource("SphereShape3D_87eox")
@@ -149,14 +165,51 @@ transform = Transform3D(0.9507535, -0.24250886, 0.19302128, 0.2980202, 0.8863585
 shape = SubResource("SphereShape3D_1uybm")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1861423448]
-transform = Transform3D(0.99514127, 0, -0.098457135, 0, 1, 0, 0.098457135, 0, 0.99514127, 47.096527, 210.32016, 365.86353)
-fov = 74.5
+transform = Transform3D(0.7025623, 0.07793628, 0.7073417, -0.040389698, 0.9967495, -0.06970701, -0.7104752, 0.020404201, 0.7034265, 181.96513, 193.34424, 258.85785)
+fov = 66.145615
 
-[node name="Escenario_FirewallFisico2" parent="." unique_id=2168731 instance=ExtResource("1_r3fl7")]
-transform = Transform3D(0.46678317, 0, 19.99455, 0, 19.999998, 0, -19.99455, 0, 0.46678317, 47.46159, 157.191, 268.17358)
+[node name="PaqueteDatos" type="Node3D" parent="." unique_id=2036690205]
+script = ExtResource("6_package")
 
-[connection signal="input_event" from="Personaje/Area3D" to="Personaje/Area3D" method="_on_input_event"]
-[connection signal="input_event" from="Personaje33/ZonaBoca" to="Personaje/Area3D" method="_on_zona_boca_input_event"]
+[node name="Malla" type="MeshInstance3D" parent="PaqueteDatos" unique_id=1096959747]
+material_override = SubResource("StandardMaterial3D_paquete")
+mesh = SubResource("BoxMesh_paquete")
+
+[node name="Area3D" type="Area3D" parent="PaqueteDatos" unique_id=1299600428]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PaqueteDatos/Area3D" unique_id=461605275]
+shape = SubResource("BoxShape3D_paquete")
+
+[node name="ZonaCuarentena" type="Area3D" parent="." unique_id=1226874920]
+script = ExtResource("3_i5arm")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaCuarentena" unique_id=1468966783]
+shape = SubResource("BoxShape3D_cuarentena")
+
+[node name="Interfaz" type="CanvasLayer" parent="." unique_id=1132063086]
+
+[node name="Instrucciones" type="Label" parent="Interfaz" unique_id=1888786838]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 760.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
+text = "WASD / flechas: mover  |  E: recoger paquete  |  Llévalo al hueco amarillo"
+
+[node name="Estado" type="Label" parent="Interfaz" unique_id=959584432]
+offset_left = 24.0
+offset_top = 54.0
+offset_right = 920.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(1, 0.78, 0.35, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 20
 
 [editable path="Personaje"]
 [editable path="Personaje33"]
