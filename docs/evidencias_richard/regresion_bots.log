@@ -1,0 +1,15 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK: ve al jugador en su misma capa sin obstaculo
+OK: una pared bloquea la vision
+OK: elige una direccion lateral ante una pared
+OK: no sigue la posicion oculta del jugador quieto
+OK: recupera la vision al salir de cobertura
+OK: un impacto interrumpe el golpe en preparacion
+OK: un golpe cercano con linea de vision causa dano
+OK: no golpea al jugador muy por encima
+OK: el tirador cancela el disparo si aparece una pared
+OK: el tirador dispara cuando tiene linea de vision
+OK: el tirador se mueve de lado en su rango
+OK: rodea una pared sencilla para investigar al jugador
+Pruebas terminadas. Fallos: 0

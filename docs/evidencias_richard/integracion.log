@@ -1,0 +1,23 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK: Camera3D FPS activa en el nivel de prueba
+OK: arena real tiene NavMesh de prueba
+OK: puerta (0.0, 0.5, -13.2) conectada al centro de la arena
+OK: puerta (3.2, 0.5, 13.2) conectada al centro de la arena
+OK: puerta (13.2, 0.5, 2.5) conectada al centro de la arena
+OK: puerta (-13.2, 0.5, -2.5) conectada al centro de la arena
+OK: economia vinculada al Arsenal real
+[recorrido real] Killer posicion final (1.944773, 0.760895, -2.688938)
+OK: Killer: recorre puerta, salta plataforma y alcanza al jugador con fisica
+[recorrido real] Tanque posicion final (2.404331, 0.760895, -2.348954)
+OK: Tanque: recorre puerta, salta plataforma y alcanza al jugador con fisica
+[arena] oleada 1: 3 enemigos
+[arena] oleada 2: 5 enemigos
+[arena] oleada 3: 7 enemigos
+[arena] oleada 4: 9 enemigos
+[arena] oleada 5: 11 enemigos
+OK: HUD muestra barra del jefe al aparecer
+OK: senal de fase actualiza HUD
+OK: director ejecuta cinco oleadas completas sin saltarse ni duplicar rondas
+OK: jefe y fin de combate conectados en arena real
+RESULTADO INTEGRACION: 0 fallos
