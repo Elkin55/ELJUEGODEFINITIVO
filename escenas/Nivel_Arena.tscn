@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://escenas/Enemigo_Killer.tscn" id="5_ene"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="6_pau"]
 [ext_resource type="PackedScene" path="res://escenas/Enemigo_Tirador.tscn" id="7_tir"]
+[ext_resource type="PackedScene" path="res://escenas/PantallaMuerte.tscn" id="8_rn6mo"]
+[ext_resource type="PackedScene" path="res://escenas/RampasEscaleras.tscn" id="9_mddda"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -56,3 +58,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 [node name="Hud" parent="." unique_id=292640340 instance=ExtResource("3_hud")]
 
 [node name="Pausa" parent="." unique_id=1664935346 instance=ExtResource("6_pau")]
+
+[node name="PantallaMuerte" parent="." unique_id=641664825 instance=ExtResource("8_rn6mo")]
+
+[node name="RampasEscaleras" parent="." unique_id=1974554850 instance=ExtResource("9_mddda")]

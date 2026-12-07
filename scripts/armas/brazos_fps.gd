@@ -23,6 +23,19 @@ const BRAZO_INF := "forearm."
 const DEDOS := ["f_index", "f_middle", "f_ring", "f_pinky"]
 const PULGAR := "thumb"
 
+## Cuanto cierra cada falange de cada dedo, en grados. No es un numero
+## para todos: el indice se queda casi recto sobre el gatillo y el resto
+## cierra en abanico, un poco mas cada dedo hacia el menique.
+const CIERRE := {
+	"f_index": Vector3(16.0, 34.0, 20.0),
+	"f_middle": Vector3(68.0, 82.0, 52.0),
+	"f_ring": Vector3(74.0, 86.0, 56.0),
+	"f_pinky": Vector3(78.0, 88.0, 58.0),
+}
+## El pulgar no se enrolla: se tumba a lo largo del arma, asi que solo
+## lleva una curva minima en sus dos ultimas falanges.
+const CIERRE_PULGAR := Vector3(0.0, 14.0, 10.0)
+
 ## Cada arma: geometria, postura del brazo derecho y donde agarra la
 ## izquierda. Las direcciones van en coordenadas de camara
 ## (x derecha, y arriba, z hacia atras; -z es "al frente").
@@ -75,9 +88,7 @@ const ARMAS := [
 @export var codo_izq := Vector3(-0.9, -0.8, 0.4)
 
 @export_group("Dedos")
-@export var curva_dedos := Vector3(85.0, 85.0, 60.0)
-@export var curva_pulgar := Vector3(34.0, 30.0, 26.0)
-@export var curva_indice := 0.6       ## el indice se queda en el gatillo
+@export var fuerza_cierre := 1.0      ## escala global sobre la tabla CIERRE
 @export var eje_dedos := Vector3(0.0, 0.0, 1.0)
 @export var signo_dedos := 1.0
 @export var signo_pulgar := -1.0
@@ -100,6 +111,10 @@ const ARMAS := [
 @export var ajuste_arma := Vector3.ZERO
 @export var ajuste_giro := Vector3.ZERO
 @export var ajuste_mano := Vector3.ZERO   ## retoque de muneca, en vivo
+## Caida de la empunadura: cuanto baja la muneca respecto al canon.
+## Una pistola ronda los 20 grados; un rifle, menos.
+@export var caida_empunadura := 22.0
+@export var giro_palma := 8.0             ## ladeo fino de la palma
 ## Donde cae la empunadura dentro del puno, medido en el marco del hueso
 ## de la mano (y = hacia los nudillos, x/z = a los lados de la palma).
 @export var agarre_en_mano := Vector3(0.0, 0.0, 0.0)
@@ -164,7 +179,7 @@ func _process(p: float) -> void:
 	# 1. brazo derecho: pose fija del arma + dedos cerrados
 	_apuntar(BRAZO_SUP + "R", d["sup"])
 	_apuntar(BRAZO_INF + "R", d["inf"])
-	_girar_mano("R", (d["mano"] as Vector3) + ajuste_mano)
+	_orientar_muneca("R", caida_empunadura + ajuste_mano.x)
 	_cerrar_mano("R", 1.0)
 
 	# 2. el arma ya esta colgada de la mano: se actualiza su sitio
@@ -283,14 +298,34 @@ func _apuntar(hueso: String, hacia_camara: Vector3) -> void:
 	esqueleto.set_bone_pose_rotation(i, giro * reposo.basis.get_rotation_quaternion())
 
 
-func _girar_mano(lado: String, grados: Vector3) -> void:
+func _orientar_muneca(lado: String, rake: float) -> void:
+	## Orienta la muneca DEDUCIENDOLA del arma, no con angulos a ojo.
+	##
+	## Al agarrar una pistola la mano queda asi respecto al arma:
+	##   - el dorso de la mano mira al lado derecho del arma
+	##   - el hueso de la mano (muneca -> nudillos) va casi paralelo al
+	##     canon, inclinado hacia abajo por la caida de la empunadura
+	##   - la linea de los nudillos (menique -> indice) apunta hacia
+	##     arriba, porque el indice queda mas alto que el menique
+	##
+	## O sea: la base de la mano es la del arma girada -90 grados sobre su
+	## X, mas la inclinacion de la empunadura. De ahi sale todo solo.
 	var i := esqueleto.find_bone(HUESO_MANO + lado)
 	if i < 0:
 		return
-	var reposo := esqueleto.get_bone_rest(i).basis.get_rotation_quaternion()
-	var giro := Quaternion(Basis.from_euler(Vector3(
-		deg_to_rad(grados.x), deg_to_rad(grados.y), deg_to_rad(grados.z))))
-	esqueleto.set_bone_pose_rotation(i, reposo * giro)
+	var espejo := 1.0 if lado == "R" else -1.0
+	var deseada: Basis = global_transform.basis \
+		* Basis(Vector3.RIGHT, deg_to_rad(-90.0 + rake)) \
+		* Basis(Vector3.FORWARD, deg_to_rad(giro_palma * espejo))
+
+	# de mundo al espacio del esqueleto, y de ahi a local del padre
+	var en_esqueleto: Basis = esqueleto.global_transform.basis.inverse() * deseada
+	var padre := esqueleto.get_bone_parent(i)
+	var base_padre := Basis()
+	if padre >= 0:
+		base_padre = esqueleto.get_bone_global_pose(padre).basis
+	var local: Basis = base_padre.inverse() * en_esqueleto
+	esqueleto.set_bone_pose_rotation(i, local.orthonormalized().get_rotation_quaternion())
 
 
 func _agarrar_con_izquierda(d: Dictionary) -> void:
@@ -338,7 +373,7 @@ func _agarrar_con_izquierda(d: Dictionary) -> void:
 	var a_camara := global_transform.basis.inverse()
 	_apuntar(BRAZO_SUP + "L", a_camara * dir_sup)
 	_apuntar(BRAZO_INF + "L", a_camara * dir_inf)
-	_girar_mano("L", Vector3(0.0, 0.0, 90.0))
+	_orientar_muneca("L", caida_empunadura * 0.4)
 
 
 func _guardar_izquierda() -> void:
@@ -355,13 +390,17 @@ func _cerrar_mano(lado: String, signo: float) -> void:
 		if i >= 0:
 			esqueleto.set_bone_pose_scale(i, Vector3.ONE)
 	for dedo in DEDOS:
-		var mengua := curva_indice if dedo == "f_index" and lado == "R" else 1.0
+		var angulos: Vector3 = CIERRE[dedo]
 		for falange in range(1, 4):
 			_curvar("%s.0%d.%s" % [dedo, falange, lado],
-				curva_dedos[falange - 1] * mengua * signo * signo_dedos)
-	for falange in range(1, 4):
+				angulos[falange - 1] * fuerza_cierre * signo * signo_dedos)
+	# El pulgar no se enrolla: se apunta a lo largo del arma y se le deja
+	# una curva minima. Enrollado parece que agarra un palo, no un arma.
+	_apuntar("%s.01.%s" % [PULGAR, lado],
+		Vector3(0.12 * (1.0 if lado == "R" else -1.0), -0.18, -0.98))
+	for falange in range(2, 4):
 		_curvar("%s.0%d.%s" % [PULGAR, falange, lado],
-			curva_pulgar[falange - 1] * signo * signo_pulgar)
+			CIERRE_PULGAR[falange - 1] * signo * signo_pulgar)
 
 
 func _curvar(hueso: String, grados: float) -> void:

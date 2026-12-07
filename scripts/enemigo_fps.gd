@@ -33,6 +33,9 @@ signal murio(enemigo: Node3D)
 @export var tiempo_busqueda := 5.0
 @export var distancia_oido := 12.0
 @export var distancia_obstaculo := 1.6
+## Igual que en el jugador: sin esto el bot se clava en cada peldano de
+## las escaleras de la arena y solo sale de ahi saltando.
+@export var altura_escalon := 0.62
 @export var diferencia_altura_golpe := 1.8
 
 @onready var modelo: Node3D = $Modelo
@@ -64,6 +67,10 @@ var ataque_version := 0
 
 func _ready() -> void:
 	vida = vida_maxima
+	# Mismo limite que el jugador: las rampas de las escaleras de la
+	# arena van a casi 50 grados y con 45 el bot las lee como pared.
+	floor_max_angle = deg_to_rad(55.0)
+	floor_snap_length = 0.5
 	lado = -1.0 if randf() < 0.5 else 1.0
 	cambio_lado = randf_range(1.5, 3.0)
 	add_to_group("enemigos")
@@ -168,6 +175,26 @@ func _oye_objetivo(distancia: float) -> bool:
 	return Vector3(cuerpo.velocity.x, 0.0, cuerpo.velocity.z).length() > 1.0
 
 
+func _estorba(origen: Vector3, destino: Vector3) -> bool:
+	## No todo lo que toca un rayo es un obstaculo. Una rampa o un escalon
+	## se suben; una pared no. Si no se distingue, el bot rodea la rampa de
+	## las escaleras y nunca llega a la pasarela.
+	var consulta := PhysicsRayQueryParameters3D.create(origen, destino)
+	consulta.collision_mask = 1
+	var excluidos: Array[RID] = [get_rid()]
+	if is_instance_valid(objetivo) and objetivo is CollisionObject3D:
+		excluidos.append((objetivo as CollisionObject3D).get_rid())
+	consulta.exclude = excluidos
+	var golpe := get_world_3d().direct_space_state.intersect_ray(consulta)
+	if golpe.is_empty():
+		return false
+	var normal: Vector3 = golpe["normal"]
+	if normal.angle_to(Vector3.UP) <= floor_max_angle:
+		return false                                   # es suelo en cuesta
+	var punto: Vector3 = golpe["position"]
+	return punto.y - global_position.y > altura_escalon   # peldano bajo: se sube
+
+
 func _camino_libre(dir: Vector3) -> bool:
 	# Dos rayos al ancho del cuerpo evitan rozar esquinas al rodearlas.
 	var radio := 0.4
@@ -175,8 +202,8 @@ func _camino_libre(dir: Vector3) -> bool:
 		radio = (colision.shape as CapsuleShape3D).radius
 	var lateral := Vector3(-dir.z, 0.0, dir.x) * maxf(0.2, radio - 0.08)
 	var origen := global_position + Vector3.UP * 0.7
-	return _linea_despejada(origen + lateral, origen + lateral + dir * distancia_obstaculo) \
-		and _linea_despejada(origen - lateral, origen - lateral + dir * distancia_obstaculo)
+	return not _estorba(origen + lateral, origen + lateral + dir * distancia_obstaculo) \
+		and not _estorba(origen - lateral, origen - lateral + dir * distancia_obstaculo)
 
 
 func _evitar_obstaculos(dir: Vector3) -> Vector3:
@@ -339,8 +366,33 @@ func _physics_process(p: float) -> void:
 	else:
 		atasco = 0.0
 
+	_subir_escalon(p)
 	move_and_slide()
 	_animar(p, moviendo)
+
+
+func _subir_escalon(p: float) -> void:
+	## Mismo truco que en jugador_fps.gd: si delante hay algo bajo y justo
+	## encima queda hueco, se levanta el cuerpo, se avanza y se vuelve a
+	## pegar al suelo. Asi sube escalones en vez de atascarse en ellos.
+	if not is_on_floor():
+		return
+	var plano := Vector3(velocity.x, 0.0, velocity.z)
+	if plano.length_squared() < 0.04:
+		return
+	# La sonda tiene un minimo: tocando ya el peldano la velocidad real
+	# es casi cero y un tanteo de un solo cuadro no llegaria a chocar.
+	var avance := plano.normalized() * maxf(plano.length() * p, 0.15)
+	if not test_move(global_transform, avance):
+		return
+	var alzado := global_transform.translated(Vector3.UP * altura_escalon)
+	if test_move(alzado, avance):
+		return
+	var antes := global_position
+	global_position = alzado.origin + avance
+	var apoyo := move_and_collide(Vector3.DOWN * (altura_escalon + 0.1))
+	if apoyo == null or apoyo.get_normal().angle_to(Vector3.UP) > floor_max_angle:
+		global_position = antes
 
 
 func _animar(p: float, moviendo: bool) -> void:

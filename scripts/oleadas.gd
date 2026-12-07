@@ -22,6 +22,7 @@ signal arena_superada
 @export var retardo_entre_apariciones := 0.45
 
 var oleada_actual := 0
+var abatidos := 0        ## bajas de la partida, para la pantalla de muerte
 var vivos := 0
 var generando := false
 var siguiente_programada := false
@@ -86,6 +87,7 @@ func _aparecer(punto: Vector3, indice: int) -> void:
 
 func _on_enemigo_murio(_e: Node3D) -> void:
 	Creditos.sumar(creditos_por_baja)
+	abatidos += 1
 	vivos = maxi(0, vivos - 1)
 	_programar_siguiente()
 

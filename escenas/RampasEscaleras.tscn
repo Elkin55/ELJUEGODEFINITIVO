@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://1jr6fpwafdal"]
+
+[ext_resource type="Script" uid="uid://dcgis6vce0gau" path="res://scripts/rampas_escaleras.gd" id="1_4cld4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_a37a0"]
+size = Vector3(2.2, 0.3, 6.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_4cld4"]
+size = Vector3(2.2, 0.3, 6.6)
+
+[node name="RampasEscaleras" type="Node3D" unique_id=733072094]
+script = ExtResource("1_4cld4")
+
+[node name="Rampa_0" type="StaticBody3D" parent="." unique_id=964286082]
+transform = Transform3D(1, 0, 0, 0, 0.6188774, -0.7854932, 0, 0.7854932, 0.6188774, 12, 2.0751, 12.8743)
+collision_mask = 0
+
+[node name="Forma" type="CollisionShape3D" parent="Rampa_0" unique_id=1240143264]
+shape = SubResource("BoxShape3D_a37a0")
+
+[node name="Rampa_1" type="StaticBody3D" parent="." unique_id=566587627]
+transform = Transform3D(-1, -6.867e-08, -5.4103978e-08, 0, 0.6188774, -0.7854932, 8.742278e-08, -0.7854932, -0.6188774, -12, 2.0751, -12.8743)
+collision_mask = 0
+
+[node name="Forma" type="CollisionShape3D" parent="Rampa_1" unique_id=844183476]
+shape = SubResource("BoxShape3D_4cld4")

@@ -135,14 +135,11 @@ func _on_salto_doble() -> void:
 
 
 func _on_muerte() -> void:
-	aviso.text = "SISTEMA CAIDO\nR PARA REINICIAR"
-	aviso.visible = true
-
-
-func _input(e: InputEvent) -> void:
-	if aviso.visible and e is InputEventKey and e.pressed and e.keycode == KEY_R:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		get_tree().reload_current_scene()
+	# El aviso de muerte lo lleva PantallaMuerte.tscn; aqui solo se apaga
+	# el HUD para que no estorbe encima.
+	aviso.visible = false
+	var t := create_tween()
+	t.tween_property(self, "offset", Vector2(0, 90), 0.5).set_trans(Tween.TRANS_CUBIC)
 
 
 func _marcas_dash() -> void:

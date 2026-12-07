@@ -21,6 +21,10 @@ signal salto_doble
 @export var margen_salto := 0.14
 @export var saltos_extra := 1          ## saltos en el aire (doble salto)
 @export var fuerza_salto_aire := 1.35  ## el segundo salto sube mas que el primero
+## Altura que el cuerpo sube solo al toparse con un escalon. Las escaleras
+## de la arena tienen peldanos de 0.37 y rematan en un salto de 0.58 hasta
+## la pasarela, asi que con menos de eso el jugador se queda enganchado.
+@export var altura_escalon := 0.62
 
 @export_group("Deslizamiento")
 @export var velocidad_desliz := 17.0
@@ -68,6 +72,13 @@ var bobeo := 0.0
 
 func _ready() -> void:
 	add_to_group("jugador")
+	# Las dos escaleras de la arena suben 4.71 m en solo 4 m de fondo
+	# (casi 50 grados): con el limite de 45 por defecto el cuerpo las
+	# trata como pared y no sube. Las rampas de RampasEscaleras.tscn
+	# tienen esa misma pendiente, asi que hay que admitirla.
+	floor_max_angle = deg_to_rad(55.0)
+	# Pisada mas larga para que al correr cuesta abajo no despegue.
+	floor_snap_length = 0.5
 	var o := get_node_or_null("/root/Opciones")
 	if o != null:
 		camara.fov = o.fov
@@ -153,8 +164,36 @@ func _physics_process(p: float) -> void:
 			velocity.x = plano.x
 			velocity.z = plano.z
 
+	_subir_escalon(p)
 	move_and_slide()
 	_camara_efectos(p, eje.x)
+
+
+func _subir_escalon(p: float) -> void:
+	## Un CharacterBody3D no sube peldanos solo: choca con la cara vertical
+	## y se para. Esto es lo que hacen los shooters: si delante hay algo
+	## bajo y justo encima queda hueco, se levanta el cuerpo, se avanza y
+	## se vuelve a pegar al suelo. Si arriba no habia suelo, se deshace.
+	if not is_on_floor() or deslizando:
+		return
+	var plano := Vector3(velocity.x, 0.0, velocity.z)
+	if plano.length_squared() < 0.04:
+		return
+	# La sonda no puede ser solo lo que avanzas en un cuadro: cuando ya
+	# estas tocando el peldano, move_and_slide te deja la velocidad a cero
+	# y el siguiente cuadro apenas avanzas un milimetro, asi que el tanteo
+	# nunca llegaria a tocar nada y no subirias nunca.
+	var avance := plano.normalized() * maxf(plano.length() * p, 0.15)
+	if not test_move(global_transform, avance):
+		return                                   # no hay nada delante
+	var alzado := global_transform.translated(Vector3.UP * altura_escalon)
+	if test_move(alzado, avance):
+		return                                   # es pared, no escalon
+	var antes := global_position
+	global_position = alzado.origin + avance
+	var apoyo := move_and_collide(Vector3.DOWN * (altura_escalon + 0.1))
+	if apoyo == null or apoyo.get_normal().angle_to(Vector3.UP) > floor_max_angle:
+		global_position = antes                  # arriba no habia suelo pisable
 
 
 func _temporizadores(p: float) -> void:
