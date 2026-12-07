@@ -2,10 +2,9 @@
 
 [ext_resource type="Script" uid="uid://cf8mkylc0e8yl" path="res://scripts/hud_fps.gd" id="1_s"]
 [ext_resource type="Script" uid="uid://dc7xjx045qxbk" path="res://scripts/mira_dinamica.gd" id="2_gnbtl"]
+[ext_resource type="Script" uid="uid://cis6nfdkdhtyr" path="res://scripts/hud_lienzo.gd" id="2_ogi66"]
 [ext_resource type="Script" uid="uid://eiehqw5djl36" path="res://scripts/panel_armas.gd" id="2_p"]
 [ext_resource type="Script" uid="uid://xi1ke3ndfy5u" path="res://scripts/hitmarker.gd" id="3_hm"]
-[ext_resource type="Script" uid="uid://cggijm7ilnk14" path="res://scripts/barra_vida.gd" id="5_ogi66"]
-[ext_resource type="Script" uid="uid://cog2ovqeemc3n" path="res://scripts/cargas_dash.gd" id="6_gr2tt"]
 
 [node name="HudFPS" type="CanvasLayer" unique_id=451420736]
 script = ExtResource("1_s")
@@ -16,6 +15,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.8, 0, 0.1, 0)
+
+[node name="Lienzo" type="Control" parent="." unique_id=844818722]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_ogi66")
 
 [node name="Mira" type="Control" parent="." unique_id=102949853]
 layout_mode = 3
@@ -59,13 +66,16 @@ horizontal_alignment = 1
 
 [node name="Arsenal" type="Control" parent="." unique_id=629707954]
 layout_mode = 3
-anchors_preset = 2
+anchors_preset = 3
+anchor_left = 1.0
 anchor_top = 1.0
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -300.0
-offset_right = 290.0
-offset_bottom = -130.0
+offset_left = -306.0
+offset_top = -322.0
+offset_right = -44.0
+offset_bottom = -178.0
+grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 
@@ -73,128 +83,5 @@ mouse_filter = 2
 anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -42.0
 mouse_filter = 2
 script = ExtResource("2_p")
-
-[node name="Ranuras" type="HBoxContainer" parent="Arsenal" unique_id=1589170980]
-layout_mode = 0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -34.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
-
-[node name="Vida" type="Control" parent="." unique_id=313263468]
-layout_mode = 3
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -86.0
-offset_right = 450.0
-offset_bottom = -44.0
-grow_vertical = 0
-mouse_filter = 2
-
-[node name="Barra" type="Control" parent="Vida" unique_id=636419266]
-anchors_preset = 0
-offset_top = 2.0
-offset_right = 368.0
-offset_bottom = 24.0
-mouse_filter = 2
-script = ExtResource("5_ogi66")
-
-[node name="Numero" type="Label" parent="Vida" unique_id=2007573800]
-layout_mode = 0
-offset_left = 380.0
-offset_top = -8.0
-offset_right = 520.0
-offset_bottom = 34.0
-theme_override_colors/font_color = Color(0, 1, 0.9, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 32
-vertical_alignment = 1
-
-[node name="Arma" type="Label" parent="." unique_id=1831793]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -420.0
-offset_top = -92.0
-offset_right = -44.0
-offset_bottom = -42.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(1, 0.3, 0.75, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 10
-theme_override_font_sizes/font_size = 34
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="Velocidad" type="Label" parent="." unique_id=626780714]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -420.0
-offset_top = -134.0
-offset_right = -44.0
-offset_bottom = -98.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.55, 0.9, 1, 0.8)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 2
-
-[node name="Aviso" type="Label" parent="." unique_id=1688449438]
-visible = false
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -420.0
-offset_top = -90.0
-offset_right = 420.0
-offset_bottom = 90.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.2, 0.5, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 14
-theme_override_font_sizes/font_size = 54
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Creditos" type="Label" parent="." unique_id=489894100]
-offset_left = 36.0
-offset_top = 125.0
-offset_right = 400.0
-offset_bottom = 164.0
-theme_override_colors/font_color = Color(0, 1, 0.88, 1)
-theme_override_font_sizes/font_size = 24
-text = "CREDITOS: 0"
-
-[node name="Dash" type="Control" parent="." unique_id=1466477691]
-layout_mode = 3
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -116.0
-offset_right = 236.0
-offset_bottom = -102.0
-grow_vertical = 0
-mouse_filter = 2
-script = ExtResource("6_gr2tt")
