@@ -80,8 +80,9 @@ func _resumen() -> String:
 	if c != null:
 		creditos = c.total
 	var segundos := int(Time.get_ticks_msec() / 1000.0 - inicio)
+	var minutos := int(floor(float(segundos) / 60.0))
 	return "OLEADAS SUPERADAS   %d\nINTRUSOS ABATIDOS   %d\nCREDITOS   %d\nTIEMPO   %02d:%02d" % [
-		superadas, abatidos, creditos, segundos / 60, segundos % 60]
+		superadas, abatidos, creditos, minutos, segundos % 60]
 
 
 func _otra() -> void:

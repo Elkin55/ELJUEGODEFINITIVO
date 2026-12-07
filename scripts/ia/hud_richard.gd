@@ -61,7 +61,7 @@ func _ready() -> void:
 
 
 func _etiqueta(padre: Node, sitio: Vector2, tamano: Vector2, tam: int,
-		alineado: int, color: Color) -> Label:
+		alineado: HorizontalAlignment, color: Color) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.position = sitio
 	etiqueta.size = tamano
