@@ -76,7 +76,7 @@ func _on_arma(i: int, nombre: String) -> void:
 
 
 func _crear_ranuras() -> void:
-	for n in range(1, 6):
+	for n in range(1, 7):
 		var r := Label.new()
 		r.text = str(n)
 		r.custom_minimum_size = Vector2(34, 30)

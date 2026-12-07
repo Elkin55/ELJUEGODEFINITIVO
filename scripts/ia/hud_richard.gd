@@ -58,6 +58,9 @@ func _process(delta: float) -> void:
 	mensaje.visible = mensaje_restante > 0
 	if mejoras == null:
 		return
+	if mejoras.arsenal.armas[mejoras.arsenal.actual].defensa != &"":
+		instrucciones.text = "FILTRO ANTIPHISHING · Identifica el destino y bloquea el mensaje fraudulento\nNo requiere mejoras de daño ni sobrecarga"
+		return
 	var nivel: int = mejoras.niveles[mejoras.arsenal.actual]
 	var compra := "MAX" if nivel == 3 else "%d creditos" % mejoras.precio_actual()
 	var estado := "25 creditos / 5 s"

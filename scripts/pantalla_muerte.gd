@@ -26,7 +26,8 @@ func _ready() -> void:
 	reintentar.pressed.connect(_reintentar)
 	salir.pressed.connect(_salir)
 	await get_tree().process_frame
-	oleadas = get_tree().current_scene.get_node_or_null("Oleadas")
+	# Admite también una escena de demostración que compone el nivel oficial.
+	oleadas = get_tree().current_scene.find_child("Oleadas", true, false)
 	var lista := get_tree().get_nodes_in_group("jugador")
 	if lista.is_empty():
 		return
