@@ -6,6 +6,9 @@ extends Node3D
 
 signal arma_cambiada(indice: int, nombre: String)
 signal golpe_confirmado(critico: bool)
+## Se emite al atacar, con la dispersion de ese disparo en grados. La
+## mira dinamica la usa para abrirse lo que toca segun el arma.
+signal disparo(dispersion: float)
 signal enemigo_abatido
 signal parry_logrado
 
@@ -223,6 +226,7 @@ func _disparar() -> void:
 	if principal:
 		espera = a.cadencia
 		_golpe_visual()
+		disparo.emit(a.dispersion)
 		if a.tipo == DatosArma.Tipo.CUERPO:
 			_golpe_cuerpo(a, a.dano)
 		else:
@@ -232,6 +236,7 @@ func _disparar() -> void:
 	if a.tiene_secundario and Input.is_action_just_pressed("atacar_fuerte"):
 		espera = a.cadencia_sec
 		_golpe_visual()
+		disparo.emit(a.dispersion_sec)
 		if a.tipo == DatosArma.Tipo.CUERPO:
 			_golpe_cuerpo(a, a.dano_sec)
 		else:

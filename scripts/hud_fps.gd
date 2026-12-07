@@ -4,10 +4,10 @@ extends CanvasLayer
 ## marcador de impacto y aviso de critico.
 
 @onready var texto_creditos: Label = $Creditos
-@onready var barra: ColorRect = $Vida/Relleno
+@onready var barra: Control = $Vida/Barra
 @onready var num_vida: Label = $Vida/Numero
 @onready var nombre_arma: Label = $Arma
-@onready var caja_dash: HBoxContainer = $Dash
+@onready var caja_dash: Control = $Dash
 @onready var mira: Control = $Mira
 @onready var marca: Label = $Mira/Marca
 @onready var hitmarker: Control = $Mira/Hitmarker
@@ -61,9 +61,16 @@ func _process(p: float) -> void:
 
 func _on_vida(actual: int, maxima: int) -> void:
 	var r := float(actual) / float(maxima)
-	barra.size.x = 360.0 * r
-	barra.color = Color(0.0, 0.95, 0.85) if r > 0.35 else Color(1.0, 0.25, 0.45)
+	barra.poner(actual, maxima)
 	num_vida.text = "%03d" % actual
+	# El numero acompana al estado de la barra: en peligro no vale con que
+	# la barra sea roja si la cifra sigue en cian como si no pasara nada.
+	var c := Color(0.0, 1.0, 0.9)
+	if r <= 0.28:
+		c = Color(1.0, 0.25, 0.37)
+	elif r <= 0.55:
+		c = Color(1.0, 0.75, 0.2)
+	num_vida.add_theme_color_override("font_color", c)
 	if actual < maxima:
 		rojo = maxf(rojo, 1.0 - r)
 
@@ -143,22 +150,11 @@ func _on_muerte() -> void:
 
 
 func _marcas_dash() -> void:
-	for i in range(int(jugador.dash_cargas_max)):
-		var m := ColorRect.new()
-		m.custom_minimum_size = Vector2(52, 8)
-		caja_dash.add_child(m)
+	caja_dash.preparar(int(jugador.dash_cargas_max))
 
 
 func _pintar_dash() -> void:
-	var c: float = jugador.dash_cargas
-	for i in range(caja_dash.get_child_count()):
-		var m: ColorRect = caja_dash.get_child(i)
-		if c >= float(i + 1):
-			m.color = Color(1.0, 0.25, 0.75)
-		elif c > float(i):
-			m.color = Color(0.45, 0.1, 0.35)
-		else:
-			m.color = Color(0.12, 0.1, 0.14)
+	caja_dash.poner(jugador.dash_cargas)
 
 
 func _on_creditos(total: int, _delta: int) -> void:

@@ -117,4 +117,4 @@ func _entrar() -> void:
 	var t := create_tween()
 	t.tween_property(fondo, "modulate:a", 1.0, 0.22)
 	await t.finished
-	get_tree().change_scene_to_file(destino)
+	await Fundido.cambiar(self, destino)

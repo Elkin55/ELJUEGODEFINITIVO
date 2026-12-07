@@ -1,8 +1,11 @@
-[gd_scene format=3 uid="uid://cfwc5pnv6ek67"]
+[gd_scene format=3 uid="uid://cx5f8ygd6xccm"]
 
 [ext_resource type="Script" uid="uid://cf8mkylc0e8yl" path="res://scripts/hud_fps.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://dc7xjx045qxbk" path="res://scripts/mira_dinamica.gd" id="2_gnbtl"]
 [ext_resource type="Script" uid="uid://eiehqw5djl36" path="res://scripts/panel_armas.gd" id="2_p"]
 [ext_resource type="Script" uid="uid://xi1ke3ndfy5u" path="res://scripts/hitmarker.gd" id="3_hm"]
+[ext_resource type="Script" uid="uid://cggijm7ilnk14" path="res://scripts/barra_vida.gd" id="5_ogi66"]
+[ext_resource type="Script" uid="uid://cog2ovqeemc3n" path="res://scripts/cargas_dash.gd" id="6_gr2tt"]
 
 [node name="HudFPS" type="CanvasLayer" unique_id=451420736]
 script = ExtResource("1_s")
@@ -21,25 +24,18 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
-[node name="H" type="ColorRect" parent="Mira" unique_id=677490990]
-layout_mode = 0
-offset_left = -11.0
-offset_top = -1.0
-offset_right = 11.0
-offset_bottom = 1.0
+[node name="Cruz" type="Control" parent="Mira" unique_id=1460755707]
+anchors_preset = 0
+offset_left = -70.0
+offset_top = -70.0
+offset_right = 70.0
+offset_bottom = 70.0
 mouse_filter = 2
-color = Color(0, 1, 0.9, 0.85)
-
-[node name="V" type="ColorRect" parent="Mira" unique_id=1534122814]
-layout_mode = 0
-offset_left = -1.0
-offset_top = -11.0
-offset_right = 1.0
-offset_bottom = 11.0
-mouse_filter = 2
-color = Color(0, 1, 0.9, 0.85)
+script = ExtResource("2_gnbtl")
 
 [node name="Hitmarker" type="Control" parent="Mira" unique_id=1333298990]
 anchors_preset = 0
@@ -104,19 +100,13 @@ offset_bottom = -44.0
 grow_vertical = 0
 mouse_filter = 2
 
-[node name="Marco" type="ColorRect" parent="Vida" unique_id=1623459212]
-layout_mode = 0
+[node name="Barra" type="Control" parent="Vida" unique_id=636419266]
+anchors_preset = 0
+offset_top = 2.0
 offset_right = 368.0
-offset_bottom = 26.0
-color = Color(0.04, 0.05, 0.07, 0.9)
-
-[node name="Relleno" type="ColorRect" parent="Vida" unique_id=2024146979]
-layout_mode = 0
-offset_left = 4.0
-offset_top = 4.0
-offset_right = 364.0
-offset_bottom = 22.0
-color = Color(0, 0.95, 0.85, 1)
+offset_bottom = 24.0
+mouse_filter = 2
+script = ExtResource("5_ogi66")
 
 [node name="Numero" type="Label" parent="Vida" unique_id=2007573800]
 layout_mode = 0
@@ -129,17 +119,6 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 32
 vertical_alignment = 1
-
-[node name="Dash" type="HBoxContainer" parent="." unique_id=765024639]
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 48.0
-offset_top = -112.0
-offset_right = 420.0
-offset_bottom = -96.0
-grow_vertical = 0
-theme_override_constants/separation = 10
 
 [node name="Arma" type="Label" parent="." unique_id=1831793]
 anchors_preset = 3
@@ -206,3 +185,16 @@ offset_bottom = 164.0
 theme_override_colors/font_color = Color(0, 1, 0.88, 1)
 theme_override_font_sizes/font_size = 24
 text = "CREDITOS: 0"
+
+[node name="Dash" type="Control" parent="." unique_id=1466477691]
+layout_mode = 3
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = -116.0
+offset_right = 236.0
+offset_bottom = -102.0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("6_gr2tt")

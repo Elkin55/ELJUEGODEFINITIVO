@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://btlyq2lhq7jrl" path="res://scripts/ia/director_richard.gd" id="2_hsins"]
 [ext_resource type="PackedScene" path="res://escenas/JugadorFPS.tscn" id="2_jug"]
 [ext_resource type="PackedScene" path="res://escenas/richard/JefeMalware.tscn" id="3_703yu"]
-[ext_resource type="PackedScene" path="res://escenas/HudFPS.tscn" id="3_hud"]
+[ext_resource type="PackedScene" uid="uid://cx5f8ygd6xccm" path="res://escenas/HudFPS.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://escenas/richard/BotKillerV2.tscn" id="4_4ml6t"]
 [ext_resource type="PackedScene" path="res://escenas/richard/BotTiradorV2.tscn" id="5_58vkp"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="6_pau"]
@@ -14,8 +14,9 @@
 [ext_resource type="PackedScene" path="res://escenas/PantallaMuerte.tscn" id="13_rn6mo"]
 [ext_resource type="Script" uid="uid://hjyjd1if1ria" path="res://scripts/ia/hud_richard.gd" id="14_e87us"]
 [ext_resource type="PackedScene" uid="uid://1jr6fpwafdal" path="res://escenas/RampasEscaleras.tscn" id="14_mddda"]
+[ext_resource type="PackedScene" path="res://escenas/PantallaVictoria.tscn" id="15_703yu"]
 
-[sub_resource type="Environment" id="Environment_5rs0e"]
+[sub_resource type="Environment" id="Environment_4ml6t"]
 background_mode = 1
 background_color = Color(0.2, 0.23, 0.26, 1)
 ambient_light_source = 2
@@ -50,7 +51,7 @@ agent_max_slope = 55.0
 [node name="NivelArena" type="Node3D" unique_id=1703945882]
 
 [node name="Entorno" type="WorldEnvironment" parent="." unique_id=1578843965]
-environment = SubResource("Environment_5rs0e")
+environment = SubResource("Environment_4ml6t")
 
 [node name="LuzRelleno" type="DirectionalLight3D" parent="." unique_id=665889697]
 transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 10, 0)
@@ -89,3 +90,5 @@ script = ExtResource("13_6frub")
 
 [node name="HudRichard" type="CanvasLayer" parent="." unique_id=1462295138]
 script = ExtResource("14_e87us")
+
+[node name="PantallaVictoria" parent="." unique_id=504997427 instance=ExtResource("15_703yu")]

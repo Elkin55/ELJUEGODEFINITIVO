@@ -82,13 +82,13 @@ func _resumen() -> String:
 func _reintentar() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	get_tree().reload_current_scene()
+	await Fundido.recargar(self)
 
 
 func _salir() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU)
+	await Fundido.cambiar(self, MENU)
 
 
 func _unhandled_input(e: InputEvent) -> void:
