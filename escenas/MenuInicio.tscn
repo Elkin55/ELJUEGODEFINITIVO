@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://cce4t2lqn2ewt"]
 
-[ext_resource type="Script" path="res://scripts/menu_inicio.gd" id="1_s"]
+[ext_resource type="Script" uid="uid://cvb8rd46bcft7" path="res://scripts/menu_inicio.gd" id="1_s"]
 [ext_resource type="PackedScene" uid="uid://bayh71hwudts0" path="res://modelos/Zona2_ArenaCombate.glb" id="2_zona"]
+[ext_resource type="Script" uid="uid://bhpufo6yxve5w" path="res://scripts/menu_lienzo.gd" id="3_3sth8"]
+[ext_resource type="Shader" uid="uid://bj2xdjc82e30q" path="res://shaders/consola.gdshader" id="4_ucsdm"]
 
 [sub_resource type="Environment" id="EntornoMenu"]
 background_mode = 1
@@ -14,7 +16,6 @@ tonemap_white = 5.0
 glow_enabled = true
 glow_intensity = 1.1
 glow_bloom = 0.25
-glow_blend_mode = 1
 glow_hdr_threshold = 0.9
 fog_enabled = true
 fog_light_color = Color(0.22, 0.06, 0.3, 1)
@@ -23,50 +24,50 @@ adjustment_enabled = true
 adjustment_contrast = 1.25
 adjustment_saturation = 1.5
 
-[sub_resource type="StyleBoxFlat" id="MarcoBase"]
-bg_color = Color(0.06, 0.03, 0.1, 0.92)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.35, 0.2, 0.5, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_qt5nm"]
+shader = ExtResource("4_ucsdm")
+shader_parameter/aberracion = 2.2
+shader_parameter/lineas = 0.55
+shader_parameter/grano = 0.045
+shader_parameter/vineta = 0.78
+shader_parameter/fallo = 0.0
 
-[node name="MenuInicio" type="Control"]
+[node name="MenuInicio" type="Control" unique_id=46692373]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 script = ExtResource("1_s")
 
-[node name="Fondo3D" type="Node3D" parent="."]
+[node name="Fondo3D" type="Node3D" parent="." unique_id=605920663]
 
-[node name="Entorno" type="WorldEnvironment" parent="Fondo3D"]
+[node name="Entorno" type="WorldEnvironment" parent="Fondo3D" unique_id=545280529]
 environment = SubResource("EntornoMenu")
 
-[node name="Luz" type="DirectionalLight3D" parent="Fondo3D"]
+[node name="Luz" type="DirectionalLight3D" parent="Fondo3D" unique_id=2066366091]
 transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 12, 0)
 light_color = Color(0.85, 0.55, 1, 1)
 light_energy = 0.35
 
-[node name="Escenario" parent="Fondo3D" instance=ExtResource("2_zona")]
+[node name="Escenario" parent="Fondo3D" unique_id=2103557836 instance=ExtResource("2_zona")]
 
-[node name="Camara" type="Camera3D" parent="Fondo3D"]
+[node name="Camara" type="Camera3D" parent="Fondo3D" unique_id=271940135]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 12)
 fov = 60.0
 
-[node name="Velo" type="ColorRect" parent="."]
+[node name="Velo" type="ColorRect" parent="." unique_id=4887458]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
-color = Color(0.03, 0.01, 0.055, 0.62)
+color = Color(0.015, 0.02, 0.03, 0.84)
 
-[node name="Horizonte" type="ColorRect" parent="."]
+[node name="Horizonte" type="ColorRect" parent="." unique_id=1079884901]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -79,182 +80,27 @@ grow_vertical = 0
 mouse_filter = 2
 color = Color(1, 0.25, 0.7, 1)
 
-[node name="Centro" type="VBoxContainer" parent="."]
+[node name="Lienzo" type="Control" parent="." unique_id=1588058259]
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_3sth8")
+
+[node name="Consola" type="ColorRect" parent="." unique_id=908492823]
+material = SubResource("ShaderMaterial_qt5nm")
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Fondo" type="ColorRect" parent="." unique_id=2073749411]
+modulate = Color(1, 1, 1, 0)
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -520.0
-offset_top = -300.0
-offset_right = 520.0
-offset_bottom = 300.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 18
-
-[node name="Titulo" type="Label" parent="Centro"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0, 1, 0.88, 1)
-theme_override_colors/font_outline_color = Color(0.6, 0, 0.45, 1)
-theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 78
-text = "FIREWALL FISICO"
-horizontal_alignment = 1
-
-[node name="Subtitulo" type="Label" parent="Centro"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.35, 0.75, 1)
-theme_override_font_sizes/font_size = 24
-text = "PACKET SORTER 3D  //  elige una mecanica"
-horizontal_alignment = 1
-
-[node name="Hueco" type="Control" parent="Centro"]
-custom_minimum_size = Vector2(0, 30)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Modos" type="HBoxContainer" parent="Centro"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 48
-alignment = 1
-
-[node name="Clasificar" type="Control" parent="Centro/Modos"]
-custom_minimum_size = Vector2(430, 350)
-layout_mode = 2
-pivot_offset = Vector2(215, 175)
-mouse_default_cursor_shape = 2
-
-[node name="Marco" type="Panel" parent="Centro/Modos/Clasificar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("MarcoBase")
-
-[node name="Etiqueta" type="Label" parent="Centro/Modos/Clasificar"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 26.0
-offset_bottom = 60.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0, 1, 0.88, 1)
-theme_override_font_sizes/font_size = 20
-text = "MODO 01"
-horizontal_alignment = 1
-
-[node name="Nombre" type="Label" parent="Centro/Modos/Clasificar"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 76.0
-offset_bottom = 136.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 44
-text = "SALA DE
-SERVIDORES"
-horizontal_alignment = 1
-
-[node name="Texto" type="Label" parent="Centro/Modos/Clasificar"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 30.0
-offset_top = 215.0
-offset_right = -30.0
-offset_bottom = -26.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.72, 0.68, 0.85, 1)
-theme_override_font_sizes/font_size = 19
-text = "Clasifica paquetes en la cinta antes de que se acumulen. Cuarentena, compuerta y mucha prisa."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Combate" type="Control" parent="Centro/Modos"]
-custom_minimum_size = Vector2(430, 350)
-layout_mode = 2
-pivot_offset = Vector2(215, 175)
-mouse_default_cursor_shape = 2
-
-[node name="Marco" type="Panel" parent="Centro/Modos/Combate"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("MarcoBase")
-
-[node name="Etiqueta" type="Label" parent="Centro/Modos/Combate"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 26.0
-offset_bottom = 60.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 0.3, 0.72, 1)
-theme_override_font_sizes/font_size = 20
-text = "MODO 02"
-horizontal_alignment = 1
-
-[node name="Nombre" type="Label" parent="Centro/Modos/Combate"]
-layout_mode = 1
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 76.0
-offset_bottom = 136.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 44
-text = "ZONA DE
-COMBATE"
-horizontal_alignment = 1
-
-[node name="Texto" type="Label" parent="Centro/Modos/Combate"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 30.0
-offset_top = 215.0
-offset_right = -30.0
-offset_bottom = -26.0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.72, 0.68, 0.85, 1)
-theme_override_font_sizes/font_size = 19
-text = "Primera persona, cinco armas y oleadas de intrusos. Puno, cuchillo, pistola, escopeta y ametralladora."
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="Ayuda" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_top = -64.0
-offset_bottom = -26.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.6, 0.55, 0.75, 1)
-theme_override_font_sizes/font_size = 18
-text = "A / D  elegir        ENTER  jugar        ESC  salir"
-horizontal_alignment = 1
-
-[node name="Fondo" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
 color = Color(0, 0, 0, 1)
-modulate = Color(1, 1, 1, 0)
