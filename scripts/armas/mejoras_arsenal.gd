@@ -13,6 +13,7 @@ var enfriamiento := 0.0
 
 func vincular(origen: Node) -> void:
 	arsenal = origen
+	niveles.resize(arsenal.armas.size())
 	for arma in arsenal.armas:
 		bases.append({"dano": arma.dano, "dano_sec": arma.dano_sec,
 			"dano_lanzado": arma.dano_lanzado, "cadencia": arma.cadencia,
@@ -27,11 +28,16 @@ func _on_arma(_indice: int, _nombre: String) -> void:
 
 
 func precio_actual() -> int:
+	if arsenal.armas[arsenal.actual].defensa != &"":
+		return 0
 	var nivel: int = niveles[arsenal.actual]
 	return PRECIOS[nivel] if nivel < PRECIOS.size() else 0
 
 
 func comprar_mejora() -> bool:
+	if arsenal != null and arsenal.armas[arsenal.actual].defensa != &"":
+		mensaje.emit("El filtro bloquea un mensaje por acierto; no necesita mejoras de daño")
+		return false
 	if arsenal == null or niveles[arsenal.actual] >= PRECIOS.size():
 		mensaje.emit("Arma al nivel maximo")
 		return false
@@ -46,6 +52,9 @@ func comprar_mejora() -> bool:
 
 
 func activar_sobrecarga() -> bool:
+	if arsenal != null and arsenal.armas[arsenal.actual].defensa != &"":
+		mensaje.emit("La sobrecarga no modifica el análisis de enlaces")
+		return false
 	if arsenal == null or enfriamiento > 0.0 or sobrecarga > 0.0:
 		mensaje.emit("Sobrecarga enfriandose")
 		return false

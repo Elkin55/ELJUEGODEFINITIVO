@@ -1,6 +1,6 @@
 extends Node3D
 
-## Arsenal del jugador: cinco armas, sin munición. Al estilo arena shooter,
+## Arsenal: cinco armas y un filtro de mensajes en la ranura 6, sin munición.
 ## lo que limita no son las balas sino la cadencia y saber cuál toca.
 ## Cuelga de la cámara, así que apunta siempre al centro de la pantalla.
 
@@ -19,6 +19,7 @@ const CAPA_MUNDO := 1
 
 var armas: Array[DatosArma] = []
 var actual := 0
+var arma_previa_filtro := 0
 var espera := 0.0
 var parry_activo := 0.0
 var cuchillo_fuera := false
@@ -55,10 +56,12 @@ func _mostrar_modelo() -> void:
 	# falta para el cuchillo, que aun no tiene modelo. El puno es la
 	# propia mano.
 	var propia := brazos != null and actual != 1
+	# El filtro reutiliza la pistola y su agarre como emisor de bloqueo.
+	var modelo := 2 if actual == 5 else actual
 	for i in range(modelos.size()):
-		modelos[i].visible = (i == actual) and not propia
+		modelos[i].visible = (i == modelo) and not propia
 	if brazos != null:
-		brazos.mostrar_arma(actual)
+		brazos.mostrar_arma(modelo)
 
 
 func _crear_armas() -> void:
@@ -142,6 +145,16 @@ func _crear_armas() -> void:
 	ametralladora.color = Color(0.5, 1.0, 0.6)
 	armas.append(ametralladora)
 
+	var filtro := DatosArma.new()
+	filtro.nombre = "FILTRO ANTIPHISHING"
+	filtro.defensa = &"antiphishing"
+	filtro.dano = 0  # Resuelve decisiones; no daña a enemigos convencionales.
+	filtro.cadencia = 0.35
+	filtro.dispersion = 0.0
+	filtro.alcance = 120.0
+	filtro.color = Color(0.55, 0.75, 0.85)
+	armas.append(filtro)
+
 
 func _process(p: float) -> void:
 	espera = maxf(0.0, espera - p)
@@ -186,7 +199,11 @@ func _inspeccionar() -> void:
 
 # ------------------------------------------------------------------ cambio
 func _cambiar_arma() -> void:
-	for i in range(armas.size()):
+	# KEY_6 evita modificar el InputMap compartido del equipo.
+	if Input.is_physical_key_pressed(KEY_6):
+		_seleccionar(5)
+		return
+	for i in range(5):
 		if Input.is_action_just_pressed("arma_%d" % (i + 1)):
 			_seleccionar(i)
 			return
@@ -199,6 +216,8 @@ func _cambiar_arma() -> void:
 func _seleccionar(i: int) -> void:
 	if i == actual:
 		return
+	if i == 5:
+		arma_previa_filtro = actual
 	actual = i
 	espera = maxf(espera, 0.15)
 	visor.position.z = reposo.z + 0.22
@@ -208,13 +227,17 @@ func _seleccionar(i: int) -> void:
 
 # ------------------------------------------------------------------ disparo
 func _disparar() -> void:
+	if jugador.vida <= 0 or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
 	var a := armas[actual]
+	var encuentro := get_tree().get_first_node_in_group("encuentro_phishing")
+	var analisis: bool = is_instance_valid(encuentro) and not encuentro.muerto and not encuentro.cancelado
 
 	if a.puede_lanzar and Input.is_action_just_pressed("lanzar") and not cuchillo_fuera:
 		_lanzar_cuchillo(a)
 		return
 
-	if a.puede_parry and Input.is_action_just_pressed("atacar_fuerte"):
+	if not analisis and a.puede_parry and Input.is_action_just_pressed("atacar_fuerte"):
 		parry_activo = 0.28
 		parry_logrado.emit()
 		return
@@ -233,7 +256,7 @@ func _disparar() -> void:
 			_disparo_hitscan(a, a.dano, a.balas, a.dispersion)
 		return
 
-	if a.tiene_secundario and Input.is_action_just_pressed("atacar_fuerte"):
+	if not analisis and a.tiene_secundario and Input.is_action_just_pressed("atacar_fuerte"):
 		espera = a.cadencia_sec
 		_golpe_visual()
 		disparo.emit(a.dispersion_sec)
@@ -263,6 +286,8 @@ func _disparo_hitscan(a: DatosArma, dano: int, balas: int, dispersion: float) ->
 		if a.caida_por_metro > 0.0:
 			final = int(maxf(1.0, dano - a.caida_por_metro * distancia))
 		_aplicar(golpe, final, a, dir)
+		if a.defensa == &"antiphishing":
+			_trazo_filtro(origen + camara.global_basis.x * 0.2 - camara.global_basis.y * 0.15, golpe.position)
 
 
 func _golpe_cuerpo(a: DatosArma, dano: int) -> void:
@@ -289,6 +314,15 @@ func _aplicar(golpe: Dictionary, dano: int, a: DatosArma, dir: Vector3) -> void:
 		critico = true
 		objetivo = tocado.get_parent()
 		dano = int(dano * a.multiplicador_critico)
+	if objetivo != null and objetivo.has_method("recibir_defensa"):
+		var resultado: int = objetivo.recibir_defensa(a.defensa)
+		if resultado == 2:
+			enemigo_abatido.emit()
+		elif resultado == 1:
+			golpe_confirmado.emit(false)
+		return
+	if a.defensa != &"":
+		return
 	if objetivo != null and objetivo.has_method("recibir_dano"):
 		var vivo_antes: bool = not objetivo.get("muerto") if objetivo.has_method("get") else true
 		objetivo.recibir_dano(dano, dir * a.empuje)
@@ -296,6 +330,25 @@ func _aplicar(golpe: Dictionary, dano: int, a: DatosArma, dir: Vector3) -> void:
 			enemigo_abatido.emit()
 		else:
 			golpe_confirmado.emit(critico)
+
+
+func _trazo_filtro(desde: Vector3, hasta: Vector3) -> void:
+	var trazo := MeshInstance3D.new()
+	var malla := CylinderMesh.new()
+	malla.top_radius = 0.012
+	malla.bottom_radius = 0.012
+	malla.height = desde.distance_to(hasta)
+	trazo.mesh = malla
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.55, 0.75, 0.85)
+	trazo.material_override = material
+	get_tree().current_scene.add_child(trazo)
+	trazo.global_position = (desde + hasta) * 0.5
+	trazo.quaternion = Quaternion(Vector3.UP, (hasta - desde).normalized())
+	await get_tree().create_timer(0.12, false, false, true).timeout
+	if is_instance_valid(trazo):
+		trazo.queue_free()
 
 
 func _desviar(base: Vector3, grados: float) -> Vector3:

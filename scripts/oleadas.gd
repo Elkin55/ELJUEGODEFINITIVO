@@ -6,8 +6,10 @@ extends Node3D
 
 signal oleada_empezo(numero: int)
 signal arena_superada
+signal phishing_aparecio(jefe: Node3D)
 
 @export var escena_enemigo: PackedScene
+@export var inicio_automatico := true
 @export var escena_tirador: PackedScene
 @export var escena_tanque: PackedScene = preload("res://escenas/Enemigo_Tanque.tscn")
 ## A partir de que oleada aparecen tiradores, y cuantos de cada tanda.
@@ -20,6 +22,11 @@ signal arena_superada
 @export var enemigos_por_oleada := 2
 @export var pausa_entre_oleadas := 3.0
 @export var retardo_entre_apariciones := 0.45
+## Encuentro especial, una vez por partida después de limpiar la segunda oleada.
+@export var phishing_habilitado := true
+@export var phishing_tras_oleada := 2
+var phishing_generado := false
+var phishing_activo := false
 
 var oleada_actual := 0
 var abatidos := 0        ## bajas de la partida, para la pantalla de muerte
@@ -37,6 +44,8 @@ var puntos_aparicion: Array[Vector3] = [
 
 
 func _ready() -> void:
+	if not inicio_automatico:
+		return
 	if escena_enemigo == null:
 		push_warning("Oleadas: falta asignar escena_enemigo")
 		return
@@ -45,6 +54,11 @@ func _ready() -> void:
 
 
 func _siguiente_oleada() -> void:
+	if phishing_activo:
+		return
+	if phishing_habilitado and not phishing_generado and oleada_actual >= phishing_tras_oleada:
+		_iniciar_phishing()
+		return
 	if oleada_actual >= oleadas:
 		arena_superada.emit()
 		print("[arena] todas las oleadas superadas")
@@ -95,7 +109,7 @@ func _on_enemigo_murio(_e: Node3D) -> void:
 func _programar_siguiente() -> void:
 	# Un enemigo puede morir mientras todavia se generan los demas. La
 	# oleada no termina hasta que hayan aparecido todos y no quede ninguno.
-	if generando or vivos > 0 or siguiente_programada or not is_inside_tree():
+	if phishing_activo or generando or vivos > 0 or siguiente_programada or not is_inside_tree():
 		return
 	siguiente_programada = true
 	await get_tree().create_timer(pausa_entre_oleadas).timeout
@@ -103,3 +117,21 @@ func _programar_siguiente() -> void:
 		siguiente_programada = false
 		if vivos <= 0 and not generando:
 			_siguiente_oleada()
+
+
+func _iniciar_phishing() -> void:
+	phishing_generado = true
+	phishing_activo = true
+	var jefe := load("res://escenas/phishing/JefePhishing.tscn").instantiate() as Node3D
+	jefe.murio.connect(_terminar_phishing)
+	add_child(jefe)
+	phishing_aparecio.emit(jefe)
+
+
+func _terminar_phishing(_jefe: Node3D) -> void:
+	if not phishing_activo:
+		return
+	phishing_activo = false
+	abatidos += 1
+	Creditos.sumar(100)
+	_programar_siguiente()

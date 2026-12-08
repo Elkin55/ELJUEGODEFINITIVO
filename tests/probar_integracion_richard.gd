@@ -21,6 +21,7 @@ func probar() -> void:
 	var arena := load("res://escenas/richard/Nivel_Richard_IA.tscn").instantiate() as Node3D
 	var director := arena.get_node("Oleadas")
 	director.inicio_automatico = false
+	director.phishing_habilitado = false # El encuentro educativo tiene su propia prueba integral.
 	director.retardo_entre_apariciones = 0.03
 	director.pausa_entre_oleadas = 0.05
 	root.add_child(arena)

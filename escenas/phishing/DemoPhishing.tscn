@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/phishing/demo_phishing.gd" id="1_sdsp6"]
+
+[node name="DemoPhishing" type="Node3D" unique_id=540050672]
+script = ExtResource("1_sdsp6")

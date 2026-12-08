@@ -8,6 +8,8 @@ class_name DatosArma
 enum Tipo { CUERPO, PROYECTIL, HITSCAN }
 
 @export var nombre := "Arma"
+## Tipo de defensa educativa. Vacío para las armas convencionales.
+@export var defensa: StringName = &""
 @export var tipo: Tipo = Tipo.HITSCAN
 
 @export_group("Disparo principal")
