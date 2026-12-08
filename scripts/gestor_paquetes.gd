@@ -199,8 +199,30 @@ func _contar_en_cinta() -> int:
 
 
 func _limpiar_referencias() -> void:
-	_paquetes_activos = _paquetes_activos.filter(func(p: PaqueteDatos) -> bool: return is_instance_valid(p))
-	_enemigos_activos = _enemigos_activos.filter(func(e: Node3D) -> bool: return is_instance_valid(e))
+	## Esto fallaba por dos cosas a la vez, las dos con filter().
+	##
+	## Una: filter() devuelve siempre un Array sin tipo, asi que volver a
+	## asignarlo a un Array[PaqueteDatos] revienta.
+	##
+	## Y dos, la de fondo: la lambda tenia el parametro tipado como
+	## PaqueteDatos, y lo que se quiere filtrar son justo las instancias
+	## ya liberadas. Una instancia liberada no se puede convertir a su
+	## tipo, asi que la llamada moria antes de poder comprobar nada. Era
+	## imposible que funcionara: el filtro se rompia con el unico caso
+	## para el que existe.
+	##
+	## Reconstruir a mano evita las dos trampas y mantiene el tipo.
+	var paquetes: Array[PaqueteDatos] = []
+	for p in _paquetes_activos:
+		if is_instance_valid(p):
+			paquetes.append(p)
+	_paquetes_activos = paquetes
+
+	var enemigos: Array[Node3D] = []
+	for e in _enemigos_activos:
+		if is_instance_valid(e):
+			enemigos.append(e)
+	_enemigos_activos = enemigos
 
 
 func _sobrecargar_sala() -> void:

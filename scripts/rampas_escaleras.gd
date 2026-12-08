@@ -33,11 +33,31 @@ extends Node3D
 const CHAFLANES_QUE_ESTORBAN: Array[String] = ["Chaflan_1", "Chaflan_2"]
 
 @export var quitar_chaflanes := true
+## El NavMesh guardado en la escena se hornea en el editor, y ahi los
+## chaflanes todavia estan puestos: el muro parte la rampa y los bots se
+## quedan sin camino a la pasarela. Por eso se vuelve a hornear aqui, ya
+## con los chaflanes fuera. Cuando se regenere el GLB sin ellos esto
+## sobra y se puede poner en false.
+@export var rehornear_navmesh := true
 
 
 func _ready() -> void:
 	if quitar_chaflanes:
 		_despejar_escaleras()
+	if rehornear_navmesh:
+		_rehornear()
+
+
+func _rehornear() -> void:
+	var nivel := get_parent()
+	if nivel == null:
+		return
+	for region in nivel.find_children("*", "NavigationRegion3D", true, false):
+		if region.navigation_mesh == null:
+			continue
+		# En hilo aparte: son ~400 poligonos y no vale la pena congelar
+		# el primer cuadro del nivel por esto.
+		region.bake_navigation_mesh(true)
 
 
 func _despejar_escaleras() -> void:

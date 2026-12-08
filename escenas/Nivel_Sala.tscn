@@ -5,9 +5,9 @@
 [ext_resource type="PackedScene" uid="uid://c6yqs5x3mgutj" path="res://escenas/Hud.tscn" id="3_6y2t7"]
 [ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="4_pausa"]
 [ext_resource type="Script" uid="uid://kbqw5lull1ms" path="res://scripts/gestor_paquetes.gd" id="5_gestor"]
-[ext_resource type="PackedScene" path="res://escenas/Paquete.tscn" id="6_paquete"]
-[ext_resource type="PackedScene" path="res://escenas/CompuertaPaquetes.tscn" id="7_compuerta"]
-[ext_resource type="PackedScene" uid="uid://bvadfx5milmi2" path="res://escenas/Enemigo.tscn" id="8_enemigo"]
+[ext_resource type="PackedScene" uid="uid://bgwwfwmw0u7bc" path="res://escenas/Paquete.tscn" id="6_paquete"]
+[ext_resource type="PackedScene" uid="uid://bf1uph5aje733" path="res://escenas/CompuertaPaquetes.tscn" id="7_compuerta"]
+[ext_resource type="PackedScene" path="res://escenas/Enemigo.tscn" id="8_enemigo"]
 [ext_resource type="PackedScene" uid="uid://dyl1r6pc4l7ue" path="res://escenas/PeligrosSala.tscn" id="9_kmqms"]
 
 [sub_resource type="Environment" id="Entorno"]

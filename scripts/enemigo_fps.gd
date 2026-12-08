@@ -289,15 +289,18 @@ func _physics_process(p: float) -> void:
 	hacia.y = 0.0
 	var d := hacia.length()
 	var moviendo := false
-	var visible := _ve_objetivo()
-	if visible or _oye_objetivo(d):
+	# "visible" es una propiedad de Node3D: usarla como local la tapa y
+	# cualquiera que lea este codigo despues puede creer que esta
+	# tocando la visibilidad del enemigo.
+	var a_la_vista := _ve_objetivo()
+	if a_la_vista or _oye_objetivo(d):
 		ultima_posicion = objetivo.global_position
 		recuerdo_restante = tiempo_memoria
 		busqueda_restante = tiempo_busqueda
 	else:
 		recuerdo_restante = maxf(0.0, recuerdo_restante - p)
 	# Conserva la capacidad de intentar alcanzar al jugador en desniveles.
-	if visible and aturdido <= 0.0 and is_on_floor() and salto_espera <= 0.0 \
+	if a_la_vista and aturdido <= 0.0 and is_on_floor() and salto_espera <= 0.0 \
 			and objetivo.global_position.y - global_position.y > 0.6 and d < 6.0:
 		velocity.y = fuerza_salto
 		salto_espera = 1.5
@@ -306,7 +309,7 @@ func _physics_process(p: float) -> void:
 	var factor := 1.0
 	var punto_mirada := ultima_posicion
 	if aturdido <= 0.0:
-		if visible:
+		if a_la_vista:
 			var dir := hacia.normalized()
 			var lateral := Vector3(-dir.z, 0.0, dir.x) * lado
 			if d > distancia_golpe:

@@ -63,7 +63,13 @@ func _resumen() -> String:
 	var abatidos := 0
 	if oleadas != null:
 		oleada = oleadas.get("oleada_actual")
-		if oleadas.get("abatidos") != null:
+		# El director de Richard no lleva "abatidos": lleva su propio
+		# diccionario "bajas" para no pagar dos veces por el mismo enemigo.
+		# Se mira ese primero para que el resumen valga con los dos.
+		var bajas = oleadas.get("bajas")
+		if bajas is Dictionary:
+			abatidos = (bajas as Dictionary).size()
+		elif oleadas.get("abatidos") != null:
 			abatidos = oleadas.get("abatidos")
 	var creditos := 0
 	var c := get_node_or_null("/root/Creditos")
@@ -76,13 +82,13 @@ func _resumen() -> String:
 func _reintentar() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	get_tree().reload_current_scene()
+	await Fundido.recargar(self)
 
 
 func _salir() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU)
+	await Fundido.cambiar(self, MENU)
 
 
 func _unhandled_input(e: InputEvent) -> void:
