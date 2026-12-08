@@ -4,7 +4,6 @@ signal jefe_aparecio(jefe: Node3D)
 signal combate_terminado
 
 @export var escena_jefe: PackedScene
-@export var inicio_automatico := true
 var jefe_generado := false
 var terminado := false
 var bajas: Dictionary = {}

@@ -45,6 +45,9 @@ const APARICIONES := {
 	"res://escenas/Enemigo_Killer.tscn": "aparicion_killer",
 	"res://escenas/Enemigo_Tirador.tscn": "aparicion_tirador",
 	"res://escenas/Enemigo_Tanque.tscn": "aparicion_tanque",
+	"res://escenas/richard/BotKillerV2.tscn": "aparicion_killer",
+	"res://escenas/richard/BotTiradorV2.tscn": "aparicion_tirador",
+	"res://escenas/richard/BotTanqueV2.tscn": "aparicion_tanque",
 }
 
 var avisos: Dictionary = {}
@@ -94,7 +97,9 @@ func _ready() -> void:
 		voz.process_mode = Node.PROCESS_MODE_ALWAYS if i >= 12 else Node.PROCESS_MODE_PAUSABLE
 		add_child(voz)
 		voces.append(voz)
-	for evento: String in APARICIONES.values():
+	for evento: String in CLIPS:
+		if not evento.begins_with("aparicion_"):
+			continue
 		var aviso := AudioStreamPlayer.new()
 		aviso.name = "Aviso_" + evento.trim_prefix("aparicion_")
 		aviso.process_mode = Node.PROCESS_MODE_PAUSABLE

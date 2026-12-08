@@ -1,7 +1,10 @@
 extends Control
 
-## Menu de inicio. Dos mecanicas: la de clasificar paquetes (tipo Overcooked)
-## y la de combate en primera persona. Navegable con raton y con teclado.
+## Menu de inicio: el puesto de control del firewall.
+##
+## Toda la parte visual la pinta menu_lienzo.gd. Aqui queda lo que pasa:
+## que zona esta elegida, el registro que se escribe solo, el timelapse
+## del fondo y el salto a la escena.
 
 const ESCENA_SALA := "res://escenas/Nivel_Sala.tscn"
 const ESCENA_ARENA := "res://escenas/Nivel_Arena.tscn"
@@ -17,35 +20,86 @@ const VISTAS := [
 ]
 const DURACION_VISTA := 6.5
 
-@onready var tarjetas: Array[Control] = [$Centro/Modos/Clasificar, $Centro/Modos/Combate]
+const ZONAS := [
+	{
+		"num": "01", "nombre": "SALA DE SERVIDORES",
+		"texto": "Clasifica paquetes antes de que la cinta se sature.",
+		"modo": "3RA PERSONA", "amenaza": "MEDIA",
+		"color": Color(0.0, 0.94, 0.82),
+	},
+	{
+		"num": "02", "nombre": "ZONA DE COMBATE",
+		"texto": "Cinco armas contra el malware. Ya esta dentro.",
+		"modo": "1RA PERSONA", "amenaza": "CRITICA",
+		"color": Color(1.0, 0.18, 0.53),
+	},
+]
+
+## Lineas que se escriben solas al arrancar. Es ambientacion, pero
+## tambien dice de que va el juego sin un tutorial.
+const ARRANQUE := [
+	"> montando nodo local ... ok",
+	"> leyendo tabla de paquetes ... 1482 entradas",
+	"> zona_01 cinta de clasificacion ... en linea",
+	"> zona_02 perimetro ... INTRUSION DETECTADA",
+	"> esperando operador",
+]
+
+@onready var lienzo: Control = $Lienzo
 @onready var fondo: ColorRect = $Fondo
+@onready var consola: ColorRect = $Consola
 @onready var camara: Camera3D = $Fondo3D/Camara
 
 var elegido := 0
 var entrando := false
-var pulso := 0.0
 var vista := 0
 var tiempo_vista := 0.0
+var escritas: Array[String] = []
+var linea := 0
+var letra := 0
+var espera_letra := 0.0
+var fallo := 0.0
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	preload("res://scripts/audio/sonido_juego.gd").iniciar(self, "lobby")
-	for i in range(tarjetas.size()):
-		var t := tarjetas[i]
-		t.gui_input.connect(_on_tarjeta.bind(i))
-		t.mouse_entered.connect(_marcar.bind(i))
-	_marcar(0)
+	var lista: Array[Dictionary] = []
+	for z in ZONAS:
+		lista.append(z)
+	lienzo.zonas = lista
+	lienzo.elegir(0)
 
 
 func _process(p: float) -> void:
 	_mover_fondo(p)
-	pulso += p * 2.6
-	for i in range(tarjetas.size()):
-		var objetivo := 1.0
-		if i == elegido:
-			objetivo = 1.04 + sin(pulso) * 0.012
-		tarjetas[i].scale = tarjetas[i].scale.lerp(Vector2.ONE * objetivo, 12.0 * p)
+	_escribir(p)
+	if fallo > 0.0:
+		fallo = maxf(0.0, fallo - p * 5.0)
+		_poner_fallo(fallo)
+
+
+func _escribir(p: float) -> void:
+	## El registro se escribe letra a letra. Un bloque de texto que
+	## aparece entero no se lee; uno que se escribe, si.
+	if linea >= ARRANQUE.size():
+		return
+	espera_letra -= p
+	if espera_letra > 0.0:
+		return
+	espera_letra = 0.018
+	letra += 1
+	var actual: String = ARRANQUE[linea]
+	if letra >= actual.length():
+		escritas.append(actual)
+		if escritas.size() > 4:
+			escritas.pop_front()
+		linea += 1
+		letra = 0
+		espera_letra = 0.35
+		lienzo.poner_registro(escritas, "")
+		return
+	lienzo.poner_registro(escritas, actual.substr(0, letra))
 
 
 func _mover_fondo(p: float) -> void:
@@ -69,48 +123,43 @@ func _mover_fondo(p: float) -> void:
 
 
 func _marcar(i: int) -> void:
-	if entrando:
+	if entrando or i == elegido:
 		return
-	if i != elegido:
-		preload("res://scripts/audio/sonido_juego.gd").emitir(self, "seleccion")
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "seleccion")
 	elegido = i
-	for j in range(tarjetas.size()):
-		var marco: Panel = tarjetas[j].get_node("Marco")
-		var estilo := StyleBoxFlat.new()
-		estilo.bg_color = Color(0.06, 0.03, 0.1, 0.92)
-		estilo.border_width_left = 3
-		estilo.border_width_top = 3
-		estilo.border_width_right = 3
-		estilo.border_width_bottom = 3
-		estilo.corner_radius_top_left = 4
-		estilo.corner_radius_top_right = 4
-		estilo.corner_radius_bottom_left = 4
-		estilo.corner_radius_bottom_right = 4
-		if j == elegido:
-			estilo.border_color = Color(0, 1, 0.88)
-			estilo.bg_color = Color(0.09, 0.05, 0.16, 0.95)
-			estilo.shadow_color = Color(0, 1, 0.88, 0.35)
-			estilo.shadow_size = 18
-		else:
-			estilo.border_color = Color(0.35, 0.2, 0.5)
-		marco.add_theme_stylebox_override("panel", estilo)
+	lienzo.elegir(i)
+	# Cambiar de zona sacude la pantalla un instante: el monitor acusa el
+	# cambio de canal. Es el unico sitio donde se usa el fallo.
+	fallo = 1.0
 
 
-func _on_tarjeta(evento: InputEvent, i: int) -> void:
-	if evento is InputEventMouseButton and evento.pressed \
+func _poner_fallo(valor: float) -> void:
+	var mat := consola.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("fallo", valor * 0.8)
+
+
+func _gui_input(evento: InputEvent) -> void:
+	if evento is InputEventMouseMotion:
+		var i: int = lienzo.banda_en(evento.position)
+		if i >= 0:
+			_marcar(i)
+	elif evento is InputEventMouseButton and evento.pressed \
 			and evento.button_index == MOUSE_BUTTON_LEFT:
-		_marcar(i)
-		_entrar()
+		var i: int = lienzo.banda_en(evento.position)
+		if i >= 0:
+			_marcar(i)
+			_entrar()
 
 
 func _unhandled_input(evento: InputEvent) -> void:
 	if not (evento is InputEventKey and evento.pressed and not evento.echo):
 		return
 	match evento.keycode:
-		KEY_LEFT, KEY_A:
+		KEY_UP, KEY_W, KEY_LEFT, KEY_A:
 			_marcar(maxi(0, elegido - 1))
-		KEY_RIGHT, KEY_D:
-			_marcar(mini(tarjetas.size() - 1, elegido + 1))
+		KEY_DOWN, KEY_S, KEY_RIGHT, KEY_D:
+			_marcar(mini(ZONAS.size() - 1, elegido + 1))
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_entrar()
 		KEY_ESCAPE:
@@ -124,7 +173,8 @@ func _entrar() -> void:
 	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "confirmar")
 	var destino := ESCENA_SALA if elegido == 0 else ESCENA_ARENA
 	set_process_unhandled_input(false)
+	fallo = 1.0
 	var t := create_tween()
 	t.tween_property(fondo, "modulate:a", 1.0, 0.22)
 	await t.finished
-	get_tree().change_scene_to_file(destino)
+	await Fundido.cambiar(self, destino)

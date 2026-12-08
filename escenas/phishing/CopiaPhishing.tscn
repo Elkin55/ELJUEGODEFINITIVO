@@ -1,0 +1,158 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/phishing/copia_phishing.gd" id="1_rj6i0"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_p28y8"]
+radius = 0.95
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xu6lh"]
+albedo_color = Color(0.32156864, 0.38039216, 0.42352942, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_3l3q7"]
+size = Vector3(1.4, 1, 0.65)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gl1hf"]
+albedo_color = Color(0.8666667, 0.83137256, 0.7490196, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_kcaig"]
+size = Vector3(1.14, 0.72, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6g3vc"]
+albedo_color = Color(0.69803923, 0.6039216, 0.44705883, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_rsffg"]
+size = Vector3(1.4, 0.1, 0.71)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dt4xq"]
+albedo_color = Color(0.22352941, 0.27450982, 0.3137255, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_8mm75"]
+size = Vector3(0.68, 0.045, 0.025)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nxuaf"]
+albedo_color = Color(0.22352941, 0.27450982, 0.3137255, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_dsw32"]
+size = Vector3(0.68, 0.045, 0.025)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mdt8b"]
+albedo_color = Color(0.1882353, 0.24313726, 0.28235295, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_abs13"]
+size = Vector3(0.22, 0.5, 0.48)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xr2hw"]
+albedo_color = Color(0.5254902, 0.6627451, 0.72156864, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_xhaeq"]
+size = Vector3(0.14, 0.08, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_87k80"]
+albedo_color = Color(0.1882353, 0.24313726, 0.28235295, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_44uyg"]
+size = Vector3(0.22, 0.5, 0.48)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_h4020"]
+albedo_color = Color(0.5254902, 0.6627451, 0.72156864, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="BoxMesh" id="BoxMesh_0ao7s"]
+size = Vector3(0.14, 0.08, 0.32)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gnm7x"]
+albedo_color = Color(0.47058824, 0.5803922, 0.62352943, 1)
+metallic = 0.25
+roughness = 0.65
+
+[sub_resource type="TorusMesh" id="TorusMesh_j1oh8"]
+inner_radius = 0.82
+outer_radius = 0.87
+rings = 24
+ring_segments = 8
+
+[node name="CopiaPhishing" type="Area3D" unique_id=963223506]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_rj6i0")
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=203120210]
+shape = SubResource("SphereShape3D_p28y8")
+
+[node name="Visual" type="Node3D" parent="." unique_id=809767070]
+
+[node name="Carcasa" type="MeshInstance3D" parent="Visual" unique_id=233400832]
+material_override = SubResource("StandardMaterial3D_xu6lh")
+mesh = SubResource("BoxMesh_3l3q7")
+
+[node name="Frente" type="MeshInstance3D" parent="Visual" unique_id=1099372169]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.35)
+material_override = SubResource("StandardMaterial3D_gl1hf")
+mesh = SubResource("BoxMesh_kcaig")
+
+[node name="BordeSuperior" type="MeshInstance3D" parent="Visual" unique_id=1892682744]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = SubResource("StandardMaterial3D_6g3vc")
+mesh = SubResource("BoxMesh_rsffg")
+
+[node name="SolapaIzquierda" type="MeshInstance3D" parent="Visual" unique_id=1179418253]
+transform = Transform3D(0.8525245, 0.52268726, 0, -0.52268726, 0.8525245, 0, 0, 0, 1, -0.25, 0.08, 0.38)
+material_override = SubResource("StandardMaterial3D_dt4xq")
+mesh = SubResource("BoxMesh_8mm75")
+
+[node name="SolapaDerecha" type="MeshInstance3D" parent="Visual" unique_id=1753385053]
+transform = Transform3D(0.8525245, -0.52268726, 0, 0.52268726, 0.8525245, 0, 0, 0, 1, 0.25, 0.08, 0.38)
+material_override = SubResource("StandardMaterial3D_nxuaf")
+mesh = SubResource("BoxMesh_dsw32")
+
+[node name="Estabilizador" type="MeshInstance3D" parent="Visual" unique_id=298560850]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, -0.15, 0)
+material_override = SubResource("StandardMaterial3D_mdt8b")
+mesh = SubResource("BoxMesh_abs13")
+
+[node name="Propulsor" type="MeshInstance3D" parent="Visual" unique_id=695060269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, -0.43, 0)
+material_override = SubResource("StandardMaterial3D_xr2hw")
+mesh = SubResource("BoxMesh_xhaeq")
+
+[node name="Estabilizador2" type="MeshInstance3D" parent="Visual" unique_id=738193058]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, -0.15, 0)
+material_override = SubResource("StandardMaterial3D_87k80")
+mesh = SubResource("BoxMesh_44uyg")
+
+[node name="Propulsor2" type="MeshInstance3D" parent="Visual" unique_id=1018343378]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, -0.43, 0)
+material_override = SubResource("StandardMaterial3D_h4020")
+mesh = SubResource("BoxMesh_0ao7s")
+
+[node name="Aro" type="MeshInstance3D" parent="Visual" unique_id=1493186142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.63, 0)
+material_override = SubResource("StandardMaterial3D_gnm7x")
+mesh = SubResource("TorusMesh_j1oh8")
+
+[node name="Etiqueta" type="Label3D" parent="Visual" unique_id=1451922561]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+pixel_size = 0.006
+billboard = 1
+modulate = Color(0.8117647, 0.8745098, 0.92156863, 1)
+text = "MENSAJE"
+font_size = 42
+outline_size = 8

@@ -1,21 +1,21 @@
 extends CanvasLayer
 
-## HUD retro futurista: tipografia dura, cian y magenta sobre negro,
-## marcador de impacto y aviso de critico.
+## HUD de la zona de combate.
+##
+## La parte visual la pinta hud_lienzo.gd, con el mismo lenguaje que el
+## menu. Aqui queda solo la fontaneria: escuchar al jugador y al arsenal
+## y pasarle los numeros al lienzo.
+##
+## Lo que sigue siendo nodo y no dibujo: la mira y el marcador de
+## impacto, porque se escalan con un tween al disparar, y el velo rojo
+## de dano, que es un ColorRect a pantalla completa.
 
-@onready var texto_creditos: Label = $Creditos
-@onready var barra: ColorRect = $Vida/Relleno
-@onready var num_vida: Label = $Vida/Numero
-@onready var nombre_arma: Label = $Arma
-@onready var caja_dash: HBoxContainer = $Dash
+@onready var lienzo: Control = $Lienzo
 @onready var mira: Control = $Mira
 @onready var marca: Label = $Mira/Marca
 @onready var hitmarker: Control = $Mira/Hitmarker
-@onready var vel: Label = $Velocidad
-@onready var aviso: Label = $Aviso
 @onready var sangre: ColorRect = $Sangre
 @onready var panel: Control = $Arsenal/Silueta
-@onready var ranuras: HBoxContainer = $Arsenal/Ranuras
 
 var jugador: Node
 var arsenal: Node
@@ -34,22 +34,21 @@ func _ready() -> void:
 	jugador.vida_cambiada.connect(_on_vida)
 	jugador.murio.connect(_on_muerte)
 	jugador.salto_doble.connect(_on_salto_doble)
-	_crear_ranuras()
+	lienzo.preparar_dash(int(jugador.dash_cargas_max))
 	arsenal = jugador.find_child("Arsenal", true, false)
 	if arsenal != null:
 		arsenal.arma_cambiada.connect(_on_arma)
 		arsenal.golpe_confirmado.connect(_on_golpe)
 		arsenal.enemigo_abatido.connect(_on_abatido)
 		_on_arma(arsenal.actual, arsenal.armas[arsenal.actual].nombre)
-	_marcas_dash()
 	_on_vida(jugador.vida, jugador.vida_maxima)
 
 
 func _process(p: float) -> void:
 	if jugador == null:
 		return
-	_pintar_dash()
-	vel.text = "%d" % roundi(jugador.velocidad_plana() * 10.0)
+	lienzo.poner_dash(jugador.dash_cargas)
+	lienzo.poner_velocidad(roundi(jugador.velocidad_plana() * 10.0))
 	if marca_tiempo > 0.0:
 		marca_tiempo -= p
 		if marca_tiempo <= 0.0:
@@ -60,57 +59,27 @@ func _process(p: float) -> void:
 
 
 func _on_vida(actual: int, maxima: int) -> void:
-	var r := float(actual) / float(maxima)
-	barra.size.x = 360.0 * r
-	barra.color = Color(0.0, 0.95, 0.85) if r > 0.35 else Color(1.0, 0.25, 0.45)
-	num_vida.text = "%03d" % actual
+	lienzo.poner_vida(actual, maxima)
 	if actual < maxima:
-		rojo = maxf(rojo, 1.0 - r)
+		rojo = maxf(rojo, 1.0 - float(actual) / float(maxima))
 
 
 func _on_arma(i: int, nombre: String) -> void:
-	nombre_arma.text = nombre
+	var total: int = arsenal.armas.size() if arsenal != null else 5
+	lienzo.poner_arma(i, nombre, total)
 	if panel != null:
 		panel.poner_arma(i)
-	_pintar_ranuras(i)
-
-
-func _crear_ranuras() -> void:
-	for n in range(1, 6):
-		var r := Label.new()
-		r.text = str(n)
-		r.custom_minimum_size = Vector2(34, 30)
-		r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		r.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		r.add_theme_font_size_override("font_size", 19)
-		ranuras.add_child(r)
-
-
-func _pintar_ranuras(activa: int) -> void:
-	if ranuras == null:
-		return
-	for i in range(ranuras.get_child_count()):
-		var r: Label = ranuras.get_child(i)
-		if i == activa:
-			r.add_theme_color_override("font_color", Color(0, 1, 0.9))
-			r.add_theme_color_override("font_outline_color", Color(0, 0.5, 0.45))
-			r.add_theme_constant_override("outline_size", 6)
-		else:
-			r.add_theme_color_override("font_color", Color(0.35, 0.45, 0.55))
-			r.add_theme_constant_override("outline_size", 0)
 
 
 func _on_golpe(critico: bool) -> void:
-	## Hitmarker: las cuatro aspas saltan hacia fuera y se apagan. Es el
-	## aviso que te dice "le diste" sin tener que mirar la barra de vida
-	## del enemigo, y es lo que hace que disparar se sienta solido.
+	## El marcador de impacto es lo que te dice "le diste" sin mirar la
+	## vida del enemigo, y es lo que hace que disparar se sienta solido.
 	if hitmarker != null:
 		hitmarker.golpe(critico)
 	if critico:
 		marca.text = "CRITICO"
 		marca.modulate = Color(1, 0.3, 0.75)
 		marca_tiempo = 0.4
-	# un empujoncito a la mira, para que el disparo tenga peso
 	var t := create_tween()
 	t.tween_property(mira, "scale", Vector2(1.35, 1.35) if critico else Vector2(1.18, 1.18), 0.04)
 	t.tween_property(mira, "scale", Vector2.ONE, 0.12)
@@ -135,31 +104,11 @@ func _on_salto_doble() -> void:
 
 
 func _on_muerte() -> void:
-	# El aviso de muerte lo lleva PantallaMuerte.tscn; aqui solo se apaga
+	# El aviso de muerte lo lleva PantallaMuerte.tscn; aqui solo se baja
 	# el HUD para que no estorbe encima.
-	aviso.visible = false
 	var t := create_tween()
 	t.tween_property(self, "offset", Vector2(0, 90), 0.5).set_trans(Tween.TRANS_CUBIC)
 
 
-func _marcas_dash() -> void:
-	for i in range(int(jugador.dash_cargas_max)):
-		var m := ColorRect.new()
-		m.custom_minimum_size = Vector2(52, 8)
-		caja_dash.add_child(m)
-
-
-func _pintar_dash() -> void:
-	var c: float = jugador.dash_cargas
-	for i in range(caja_dash.get_child_count()):
-		var m: ColorRect = caja_dash.get_child(i)
-		if c >= float(i + 1):
-			m.color = Color(1.0, 0.25, 0.75)
-		elif c > float(i):
-			m.color = Color(0.45, 0.1, 0.35)
-		else:
-			m.color = Color(0.12, 0.1, 0.14)
-
-
 func _on_creditos(total: int, _delta: int) -> void:
-	texto_creditos.text = "CREDITOS: %d" % total
+	lienzo.poner_creditos(total)

@@ -52,4 +52,4 @@ func _reanudar() -> void:
 func _salir() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(MENU)
+	await Fundido.cambiar(self, MENU)

@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/phishing/jefe_phishing.gd" id="1_5nhnx"]
+[ext_resource type="Script" path="res://scripts/phishing/inspector_phishing.gd" id="2_ewypl"]
+
+[node name="JefePhishing" type="Node3D" unique_id=1288496658]
+script = ExtResource("1_5nhnx")
+
+[node name="Inspector" type="Node" parent="." unique_id=1242381895]
+script = ExtResource("2_ewypl")

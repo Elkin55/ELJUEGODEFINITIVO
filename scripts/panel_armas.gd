@@ -10,6 +10,10 @@ const APAGADO := Color(0.25, 0.4, 0.5, 0.55)
 ## Cada arma como una lista de trazos; cada trazo es una lista de puntos
 ## en coordenadas 0..1 sobre la caja del panel.
 const SILUETAS := {
+	5: [  # Filtro: escudo y sobre, herramienta de bloqueo de mensajes.
+		[[0.5, 0.12], [0.79, 0.24], [0.74, 0.62], [0.5, 0.87], [0.26, 0.62], [0.21, 0.24], [0.5, 0.12]],
+		[[0.33, 0.33], [0.67, 0.33], [0.67, 0.58], [0.33, 0.58], [0.33, 0.33], [0.5, 0.47], [0.67, 0.33]],
+	],
 	0: [  # puno: guante cerrado de perfil
 		[[0.18, 0.62], [0.18, 0.40], [0.26, 0.31], [0.55, 0.28], [0.68, 0.36],
 		 [0.70, 0.60], [0.60, 0.70], [0.26, 0.70], [0.18, 0.62]],
