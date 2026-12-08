@@ -22,6 +22,7 @@ const DURACION_VISTA := 6.5
 @onready var camara: Camera3D = $Fondo3D/Camara
 
 var elegido := 0
+var entrando := false
 var pulso := 0.0
 var vista := 0
 var tiempo_vista := 0.0
@@ -29,6 +30,7 @@ var tiempo_vista := 0.0
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	preload("res://scripts/audio/sonido_juego.gd").iniciar(self, "lobby")
 	for i in range(tarjetas.size()):
 		var t := tarjetas[i]
 		t.gui_input.connect(_on_tarjeta.bind(i))
@@ -67,6 +69,10 @@ func _mover_fondo(p: float) -> void:
 
 
 func _marcar(i: int) -> void:
+	if entrando:
+		return
+	if i != elegido:
+		preload("res://scripts/audio/sonido_juego.gd").emitir(self, "seleccion")
 	elegido = i
 	for j in range(tarjetas.size()):
 		var marco: Panel = tarjetas[j].get_node("Marco")
@@ -112,6 +118,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _entrar() -> void:
+	if entrando:
+		return
+	entrando = true
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "confirmar")
 	var destino := ESCENA_SALA if elegido == 0 else ESCENA_ARENA
 	set_process_unhandled_input(false)
 	var t := create_tween()

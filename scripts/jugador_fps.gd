@@ -85,6 +85,7 @@ func _ready() -> void:
 		balanceo = 0.035 * o.balanceo_camara
 	vida = vida_maxima
 	dash_cargas = dash_cargas_max
+	preload("res://scripts/audio/sonido_juego.gd").iniciar(self, "arena")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	vida_cambiada.emit(vida, vida_maxima)
 

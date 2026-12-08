@@ -197,6 +197,7 @@ func _seleccionar(i: int) -> void:
 	if i == actual:
 		return
 	actual = i
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "cambio_arma")
 	espera = maxf(espera, 0.15)
 	visor.position.z = reposo.z + 0.22
 	_mostrar_modelo()
@@ -239,6 +240,8 @@ func _disparar() -> void:
 
 
 func _disparo_hitscan(a: DatosArma, dano: int, balas: int, dispersion: float) -> void:
+	var tono := 0.80 if actual == 3 else (1.22 if actual == 4 else 1.05)
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "disparo", tono)
 	var espacio := get_world_3d().direct_space_state
 	var origen := camara.global_position
 	var base := -camara.global_transform.basis.z
@@ -261,6 +264,7 @@ func _disparo_hitscan(a: DatosArma, dano: int, balas: int, dispersion: float) ->
 
 
 func _golpe_cuerpo(a: DatosArma, dano: int) -> void:
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "golpe", randf_range(0.9, 1.1))
 	var espacio := get_world_3d().direct_space_state
 	var origen := camara.global_position
 	var dir := -camara.global_transform.basis.z
@@ -305,6 +309,7 @@ func _lanzar_cuchillo(a: DatosArma) -> void:
 	if escena_cuchillo_volador == null:
 		return
 	cuchillo_fuera = true
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "golpe", 1.15)
 	espera = 0.3
 	var c := escena_cuchillo_volador.instantiate()
 	get_tree().current_scene.add_child(c)

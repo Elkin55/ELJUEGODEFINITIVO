@@ -622,6 +622,7 @@ func recargar() -> void:
 	if recargando or arma_actual < 2:
 		return
 	recargando = true
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "recarga")
 	var t := create_tween().set_trans(Tween.TRANS_CUBIC)
 	t.tween_property(self, "objetivo_pos", Vector3(-0.03, -0.11, 0.05), 0.22) \
 		.set_ease(Tween.EASE_OUT)

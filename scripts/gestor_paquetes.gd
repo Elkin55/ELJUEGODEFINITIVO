@@ -199,8 +199,12 @@ func _contar_en_cinta() -> int:
 
 
 func _limpiar_referencias() -> void:
-	_paquetes_activos = _paquetes_activos.filter(func(p: PaqueteDatos) -> bool: return is_instance_valid(p))
-	_enemigos_activos = _enemigos_activos.filter(func(e: Node3D) -> bool: return is_instance_valid(e))
+	for i in range(_paquetes_activos.size() - 1, -1, -1):
+		if not is_instance_valid(_paquetes_activos[i]):
+			_paquetes_activos.remove_at(i)
+	for i in range(_enemigos_activos.size() - 1, -1, -1):
+		if not is_instance_valid(_enemigos_activos[i]):
+			_enemigos_activos.remove_at(i)
 
 
 func _sobrecargar_sala() -> void:

@@ -67,6 +67,7 @@ func _ready() -> void:
 	add_to_group("jugador")
 	vida = vida_maxima
 	dash_cargas = dash_cargas_max
+	preload("res://scripts/audio/sonido_juego.gd").iniciar(self, "sala")
 	forma_golpe.disabled = true
 	for nombre in ["Idle", "Correr", "CargarIdle", "CorrerCargando"]:
 		if anim.has_animation(nombre):
@@ -204,6 +205,7 @@ func _atacar(indice: int, dano: int, duracion: float) -> void:
 	atacando = true
 	encadenar = false
 	combo = indice
+	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "golpe", randf_range(0.9, 1.1))
 	combo_cambiado.emit(combo + 1)
 	_reproducir(COMBO_ANIMS[indice % COMBO_ANIMS.size()], 0.06, 1.6)
 	var dir := -modelo.global_transform.basis.z
