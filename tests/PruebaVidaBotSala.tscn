@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://4qie3ucvv2hp"]
+
+[ext_resource type="Script" uid="uid://bmb4hecwdyw6i" path="res://tests/probar_vida_bot_sala.gd" id="1_akfno"]
+
+[node name="PruebaVidaBotSala" type="Node" unique_id=236618581]
+script = ExtResource("1_akfno")

@@ -208,7 +208,7 @@ func _atacar(indice: int, dano: int, duracion: float) -> void:
 	preload("res://scripts/audio/sonido_juego.gd").emitir(self, "golpe", randf_range(0.9, 1.1))
 	combo_cambiado.emit(combo + 1)
 	_reproducir(COMBO_ANIMS[indice % COMBO_ANIMS.size()], 0.06, 1.6)
-	var dir := -modelo.global_transform.basis.z
+	var dir := modelo.global_transform.basis.z
 	velocity.x = dir.x * empuje_golpe
 	velocity.z = dir.z * empuje_golpe
 	await get_tree().create_timer(duracion * 0.3).timeout

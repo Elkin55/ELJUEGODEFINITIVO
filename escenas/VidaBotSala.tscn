@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://44o2q1st8lym"]
+
+[ext_resource type="Script" uid="uid://d07ob4jppw0io" path="res://scripts/vida_bot_sala.gd" id="1_powhn"]
+
+[node name="VidaBotSala" type="Node3D" unique_id=1625468843]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.55, 0)
+script = ExtResource("1_powhn")
+
+[node name="Barra" type="Sprite3D" parent="." unique_id=207550771]
+pixel_size = 0.006
+billboard = 1
+texture_filter = 0
+
+[node name="Cantidad" type="Label3D" parent="." unique_id=101223406]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+billboard = 1
+modulate = Color(0.28235295, 0.9098039, 0.627451, 1)
+text = "60 / 60"
+font_size = 36
+outline_size = 9

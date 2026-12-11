@@ -85,7 +85,7 @@ func probar() -> void:
 	mundo.add_child(enemigo)
 	enemigo.set_physics_process(false)
 	jugador.position = Vector3(0, 0.05, 0)
-	jugador.modelo.rotation = Vector3.ZERO
+	jugador._mirar_hacia(Vector3.FORWARD, 1.0 / 16.0)
 	await physics_frame
 	await physics_frame
 	var contacto := jugador.move_and_collide(Vector3(0, 0, -2), true)
@@ -112,7 +112,7 @@ func probar() -> void:
 	await create_timer(0.4).timeout
 	comprobar(enemigo.vida == 60, "el dash cancela los golpes pendientes")
 	jugador.dash_restante = 0.0
-	jugador.modelo.rotation = Vector3.ZERO
+	jugador._mirar_hacia(Vector3.FORWARD, 1.0 / 16.0)
 	jugador.invulnerable = 0.0
 	jugador._atacar(0, 18, 0.34)
 	jugador._aplicar_dano(18, jugador._version_ataque)

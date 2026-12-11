@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://341uh43cpllx"]
+
+[ext_resource type="Script" uid="uid://d1y7sw82cq4ye" path="res://scripts/ia/navegacion_sala.gd" id="1_vv3h5"]
+
+[node name="NavegacionSala" type="Node3D" unique_id=725907901]
+script = ExtResource("1_vv3h5")

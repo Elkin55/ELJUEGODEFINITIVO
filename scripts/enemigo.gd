@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## Estados visuales gobernados por AnimationTree. Los golpes pendientes se
 ## invalidan al recibir dano: no hay ataques fantasma tras morir o aturdirse.
 signal murio(enemigo: Node3D)
+signal vida_cambiada(actual: int, maxima: int)
 @export var vida_maxima: int = 60
 @export var velocidad: float = 5.2
 @export var aceleracion: float = 24.0
@@ -25,6 +26,7 @@ var empuje_externo: Vector3 = Vector3.ZERO
 var _ataque_restante: float = 0.0
 var _version_ataque: int = 0
 var estado: StringName = &"Idle"
+var navegacion: NavigationAgent3D
 
 
 func _ready() -> void:
@@ -36,6 +38,13 @@ func _ready() -> void:
 	reproduccion = arbol.get("parameters/playback")
 	reproduccion.start(&"Idle")
 	add_to_group("enemigos")
+	var indicador := preload("res://escenas/VidaBotSala.tscn").instantiate()
+	add_child(indicador)
+	indicador.configurar(self)
+	navegacion = NavigationAgent3D.new()
+	navegacion.name = "Navegacion"
+	navegacion.set_script(preload("res://scripts/ia/persecucion_sala.gd"))
+	add_child(navegacion)
 
 
 func _buscar_objetivo() -> void:
@@ -72,8 +81,8 @@ func _physics_process(paso: float) -> void:
 	if distancia > distancia_vista:
 		_frenar(paso)
 		_cambiar_estado(&"Idle")
-	elif distancia > distancia_golpe:
-		var dir := hacia.normalized()
+	elif distancia > distancia_golpe or not _alcance_despejado():
+		var dir: Vector3 = navegacion.direccion(objetivo.global_position, paso)
 		modelo.rotation.y = lerp_angle(modelo.rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-giro_suavizado * paso))
 		var plano := Vector3(velocity.x, 0.0, velocity.z).move_toward(dir * velocidad, aceleracion * paso)
 		velocity.x = plano.x
@@ -101,6 +110,14 @@ func _cambiar_estado(nuevo: StringName) -> void:
 		reproduccion.travel(nuevo)
 
 
+func _alcance_despejado() -> bool:
+	if not is_instance_valid(objetivo) or absf(objetivo.global_position.y - global_position.y) > 1.0:
+		return false
+	var consulta := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, objetivo.global_position + Vector3.UP, 1)
+	consulta.exclude = [get_rid(), (objetivo as CollisionObject3D).get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(consulta).is_empty()
+
+
 func _atacar() -> void:
 	espera = cadencia
 	_ataque_restante = 0.6
@@ -111,7 +128,7 @@ func _atacar() -> void:
 	if muerto or version != _version_ataque or not is_instance_valid(objetivo):
 		return
 	var d := objetivo.global_position - global_position
-	if d.length() <= distancia_golpe + 0.7 and objetivo.has_method("recibir_dano"):
+	if d.length() <= distancia_golpe + 0.7 and _alcance_despejado() and objetivo.has_method("recibir_dano"):
 		objetivo.recibir_dano(dano, d.normalized())
 
 
@@ -119,6 +136,7 @@ func recibir_dano(cantidad: int, empuje: Vector3 = Vector3.ZERO) -> void:
 	if muerto or cantidad <= 0:
 		return
 	vida = maxi(0, vida - cantidad)
+	vida_cambiada.emit(vida, vida_maxima)
 	_version_ataque += 1
 	_ataque_restante = 0.0
 	aturdido = 0.8

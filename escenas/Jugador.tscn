@@ -26,7 +26,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="Forma" type="CollisionShape3D" parent="Modelo/ZonaGolpe" unique_id=689164404]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1.15)
 shape = SubResource("CajaGolpe")
 disabled = true
 

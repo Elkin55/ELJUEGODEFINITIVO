@@ -37,8 +37,10 @@ signal estado_paquete(mensaje: String, color: Color)
 @export var habilitar_enemigos_alerta: bool = true
 @export var max_enemigos_activos: int = 2
 @export var puntos_spawn_enemigo: PackedVector3Array = PackedVector3Array([
-	Vector3(7.2, 0.1, -2.0),
-	Vector3(-7.2, 0.1, -2.0),
+	Vector3(7.2, 0.1, 2.5),
+	Vector3(-7.2, 0.1, 2.5),
+	Vector3(7.2, 0.1, -2.5),
+	Vector3(-7.2, 0.1, -2.5),
 ])
 
 var creditos: int:
@@ -51,6 +53,8 @@ var nivel_dificultad: int = 1
 var velocidad_actual: float = 1.4
 var intervalo_actual: float = 3.8
 
+var _navegacion: Node3D
+var _lado_aparicion := 1
 var _reloj_spawn: float = 1.2
 var _reloj_dificultad: float = 0.0
 var _tipos_disponibles: Array[int] = []
@@ -60,6 +64,8 @@ var _enemigos_activos: Array[Node3D] = []
 
 func _ready() -> void:
 	add_to_group("gestor_paquetes")
+	_navegacion = preload("res://escenas/NavegacionSala.tscn").instantiate()
+	get_parent().add_child.call_deferred(_navegacion)
 	velocidad_actual = velocidad_inicial
 	intervalo_actual = intervalo_inicial
 	await get_tree().process_frame
@@ -177,17 +183,45 @@ func _subir_nivel_dificultad() -> void:
 func _desplegar_enemigo_alerta() -> void:
 	if escena_enemigo == null or _enemigos_activos.size() >= max_enemigos_activos:
 		return
+	var posicion := _elegir_aparicion()
+	if not posicion.is_finite():
+		return
 	var instancia := escena_enemigo.instantiate()
 	if not (instancia is Node3D):
 		instancia.queue_free()
 		return
 	var enemigo: Node3D = instancia
+	enemigo.position = get_parent().to_local(posicion)
 	get_parent().add_child(enemigo)
-	if puntos_spawn_enemigo.size() > 0:
-		enemigo.global_position = puntos_spawn_enemigo[randi() % puntos_spawn_enemigo.size()]
-	else:
-		enemigo.global_position = Vector3(6.5, 0.1, -2.0)
 	_enemigos_activos.append(enemigo)
+	_lado_aparicion *= -1
+
+
+func _elegir_aparicion() -> Vector3:
+	if not is_instance_valid(_navegacion) or not _navegacion.lista:
+		return Vector3.INF
+	var jugador := get_tree().get_first_node_in_group("jugador") as Node3D
+	var candidatos: Array[Vector3] = []
+	for punto in puntos_spawn_enemigo:
+		if signf(punto.z) == _lado_aparicion:
+			candidatos.append(punto)
+	candidatos.shuffle()
+	var forma := CapsuleShape3D.new()
+	forma.radius = 0.5
+	forma.height = 1.85
+	for candidato in candidatos:
+		var suelo: Vector3 = _navegacion.punto_transitable(candidato)
+		if suelo.distance_to(candidato) > 1.8 or signf(suelo.z) != _lado_aparicion:
+			continue
+		if jugador != null and suelo.distance_to(jugador.global_position) < 3.0:
+			continue
+		var consulta := PhysicsShapeQueryParameters3D.new()
+		consulta.shape = forma
+		consulta.transform.origin = suelo + Vector3.UP * 1.0
+		consulta.collision_mask = 3
+		if get_world_3d().direct_space_state.intersect_shape(consulta, 1).is_empty():
+			return suelo + Vector3.UP * 0.05
+	return Vector3.INF
 
 
 func _contar_en_cinta() -> int:

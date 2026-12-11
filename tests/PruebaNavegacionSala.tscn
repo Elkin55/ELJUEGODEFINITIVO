@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dceui16njkmy"]
+
+[ext_resource type="Script" uid="uid://b3d0tw8ryyu0r" path="res://tests/probar_navegacion_sala.gd" id="1_86qa1"]
+
+[node name="PruebaNavegacionSala" type="Node" unique_id=2144355281]
+script = ExtResource("1_86qa1")
