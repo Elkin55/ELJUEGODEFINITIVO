@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://cbymlbtqg1l4b"]
+
+[ext_resource type="Script" path="res://tests/probar_audio_acciones_cinta.gd" id="1_c6rgm"]
+
+[node name="PruebaAudioAccionesCinta" type="Node" unique_id=678798297]
+script = ExtResource("1_c6rgm")

@@ -3,7 +3,7 @@ extends Node
 const CLIPS := {
 	"paso_metal": -15.0, "paso_concreto": -14.0, "recarga": -10.0,
 	"salto": -16.0, "aterrizaje": -13.0, "dash": -13.0, "deslizamiento": -16.0,
-	"golpe": -12.0, "impacto": -11.0, "robot_apagado": -12.0,
+	"golpe": -12.0, "cuchillo": -12.0, "impacto": -11.0, "robot_apagado": -12.0,
 	"recoger": -12.0, "entrega": -10.0, "error": -14.0, "oleada": -13.0,
 	"seleccion": -18.0, "confirmar": -12.0, "cambio_arma": -15.0,
 	"disparo": -7.0, "muerte": -7.0, "depositar_paquete": -10.0,
@@ -17,7 +17,8 @@ const AUDIO := {
 	"aterrizaje": preload("res://audio/aterrizaje.wav"),
 	"dash": preload("res://audio/dash.wav"),
 	"deslizamiento": preload("res://audio/deslizamiento.wav"),
-	"golpe": preload("res://audio/golpe.wav"),
+	"golpe": preload("res://audio/puniete.wav"),
+	"cuchillo": preload("res://audio/cuchillo.wav"),
 	"impacto": preload("res://audio/impacto.wav"),
 	"robot_apagado": preload("res://audio/robot_apagado.wav"),
 	"recoger": preload("res://audio/recoger.wav"),
@@ -83,6 +84,11 @@ static func iniciar(origen: Node, tipo: String) -> void:
 static func emitir(origen: Node, evento: String, tono: float = 1.0, ganancia: float = 0.0) -> void:
 	var sistema := origen.get_tree().get_first_node_in_group("sonido_juego")
 	if sistema != null:
+		if sistema.modo == "arena":
+			if evento == "golpe" and origen.get("actual") == 1:
+				evento = "cuchillo"
+			elif evento == "disparo" and origen.get("actual") == 3:
+				tono = 0.65
 		sistema.reproducir(evento, tono, ganancia)
 
 func _ready() -> void:

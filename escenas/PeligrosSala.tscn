@@ -30,6 +30,7 @@ size = Vector3(2.8, 0.035, 1.15)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 collision_layer = 0
 script = ExtResource("1_wsm60")
+ciclico = false
 
 [node name="Forma" type="CollisionShape3D" parent="CintaElectrica" unique_id=672717327]
 shape = SubResource("BoxShape3D_wsm60")
