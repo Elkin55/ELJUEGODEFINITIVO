@@ -64,6 +64,37 @@ static func derecha(lienzo: CanvasItem, arriba_izq: Vector2, ancho: float,
 		cadena, HORIZONTAL_ALIGNMENT_RIGHT, ancho, tam, color)
 
 
+static func velo(lienzo: CanvasItem, ancho: float, borde: float, fin: float,
+		alfa: float) -> void:
+	## Oscurece en degradado desde un borde de la pantalla hacia dentro.
+	## Hace falta porque los dos escenarios tienen zonas muy claras
+	## (suelo blanco en la sala, paredes grises en la arena) y encima de
+	## eso las versalitas grises del HUD no se leen. Oscurecer solo las
+	## franjas donde hay datos arregla la lectura sin tapar el juego ni
+	## meter una caja detras de cada bloque.
+	##
+	## Por tiras y no con draw_polygon de cuatro colores: ese no
+	## interpola el alfa y deja un escalon. Y la curva es un smoothstep
+	## porque una rampa recta se corta de golpe al llegar a cero y se ve
+	## la raya donde termina.
+	const TIRAS := 40
+	var alto := (fin - borde) / float(TIRAS)
+	for i in range(TIRAS):
+		var t := (float(i) + 0.5) / float(TIRAS)
+		var y0: float = borde + i * alto
+		lienzo.draw_rect(Rect2(0.0, minf(y0, y0 + alto), ancho, absf(alto) + 1.0),
+			Color(NEGRO.r, NEGRO.g, NEGRO.b, alfa * (1.0 - smoothstep(0.0, 1.0, t))))
+
+
+static func centrado(lienzo: CanvasItem, arriba_izq: Vector2, ancho: float,
+		cadena: String, tam: int, color: Color, fuente: Font) -> void:
+	## Centrar por ancho, por el mismo motivo que derecha(): medir la
+	## cadena a mano se queda corto con spacing_glyph y el texto acaba
+	## descuadrado justo en los titulos grandes.
+	lienzo.draw_string(fuente, arriba_izq + Vector2(0, fuente.get_ascent(tam)),
+		cadena, HORIZONTAL_ALIGNMENT_CENTER, ancho, tam, color)
+
+
 static func tajada(lienzo: CanvasItem, caja: Rect2, parte: float,
 		color: Color, sesgo := SESGO) -> void:
 	## El paralelogramo tumbado que se repite en todo el juego: vida,
