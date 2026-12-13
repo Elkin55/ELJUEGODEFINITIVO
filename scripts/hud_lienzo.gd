@@ -122,6 +122,10 @@ func _process(p: float) -> void:
 
 # ----------------------------------------------------------------- dibujo
 func _draw() -> void:
+	# Mismo velo que el HUD de la sala, por el mismo motivo: las paredes
+	# claras de la arena se comen las versalitas grises de las esquinas.
+	Estilo.velo(self, size.x, 0.0, 260.0, 0.45)
+	Estilo.velo(self, size.x, size.y, size.y - 300.0, 0.5)
 	_encuadre()
 	_creditos()
 	_integridad()
@@ -145,14 +149,14 @@ func _encuadre() -> void:
 
 func _creditos() -> void:
 	var x := MARGEN + 2
-	Estilo.texto(self, Vector2(x, MARGEN + 6), "CREDITOS", 12, Estilo.TENUE, fina)
+	Estilo.texto(self, Vector2(x, MARGEN + 6), "CREDITOS", 12, Estilo.APAGADO, fina)
 	Estilo.texto(self, Vector2(x, MARGEN + 22), "%04d" % creditos, 26, Estilo.CIAN, fuerte)
 
 
 func _integridad() -> void:
 	var x := MARGEN + 2
 	var y := size.y - MARGEN - 48.0
-	Estilo.texto(self, Vector2(x, y - 27), "INTEGRIDAD", 12, Estilo.TENUE, fina)
+	Estilo.texto(self, Vector2(x, y - 27), "INTEGRIDAD", 12, Estilo.APAGADO, fina)
 
 	var color := Estilo.CIAN
 	if mostrada <= 0.28:
@@ -186,7 +190,7 @@ func _dash() -> void:
 	# Bien separado de la integridad: dos bloques pegados se leen como
 	# uno solo y dejas de distinguir cual es cual de un vistazo.
 	var y := size.y - MARGEN - 124.0
-	Estilo.texto(self, Vector2(x, y - 17), "DASH", 11, Estilo.TENUE, fina)
+	Estilo.texto(self, Vector2(x, y - 17), "DASH", 11, Estilo.APAGADO, fina)
 	var sep := 8.0
 	var ancho: float = (ANCHO_DASH - sep * (dash_max - 1)) / float(dash_max)
 	for i in range(dash_max):
@@ -204,7 +208,7 @@ func _dash() -> void:
 func _arma() -> void:
 	var der := size.x - MARGEN - 2
 	var y := size.y - MARGEN - 104.0
-	Estilo.derecha(self, Vector2(der - 420, y - 18), 420, "ARMA", 12, Estilo.TENUE, fina)
+	Estilo.derecha(self, Vector2(der - 420, y - 18), 420, "ARMA", 12, Estilo.APAGADO, fina)
 	Estilo.derecha(self, Vector2(der - 420, y), 420, arma, 30, Estilo.HUESO, fuerte)
 
 	# Ranuras: la activa es una tajada llena, el resto son numeros.

@@ -22,13 +22,20 @@ var fase := 1
 
 func _ready() -> void:
 	layer = 3
+	# Mismo grupo que el HUD principal: el menu de pausa oculta por ahi
+	# todo lo que pinta encima del juego, y si no estas en el grupo tus
+	# etiquetas se quedan flotando sobre la pantalla de pausa.
+	add_to_group("hud")
 	var contenedor := Control.new()
 	contenedor.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	contenedor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(contenedor)
 	# Arriba derecha: referencia de mejoras. Es informacion que consultas,
 	# no estado que vigilas, asi que va pequena y alineada a la derecha.
-	instrucciones = _etiqueta(contenedor, Vector2(900, 44), Vector2(656, 60), 14,
+	# Ancha de verdad: con el espaciado de la tipografia del juego la
+	# linea no cabia en 656 y se partia dejando un ") " suelto encima
+	# del segundo renglon.
+	instrucciones = _etiqueta(contenedor, Vector2(760, 44), Vector2(796, 62), 13,
 		HORIZONTAL_ALIGNMENT_RIGHT, Estilo.APAGADO)
 	instrucciones.autowrap_mode = TextServer.AUTOWRAP_WORD
 	# Arriba centro: avisos de oleada y del jefe.
@@ -89,16 +96,18 @@ func _process(delta: float) -> void:
 	if mejoras == null:
 		return
 	if mejoras.arsenal.armas[mejoras.arsenal.actual].defensa != &"":
-		instrucciones.text = "FILTRO ANTIPHISHING · Identifica el destino y bloquea el mensaje fraudulento\nNo requiere mejoras de daño ni sobrecarga"
+		# En versalitas como el resto del HUD: en minusculas cantaba que
+		# venia de otro sitio.
+		instrucciones.text = "FILTRO ANTIPHISHING\nIDENTIFICA EL DESTINO Y BLOQUEA EL MENSAJE FRAUDULENTO"
 		return
 	var nivel: int = mejoras.niveles[mejoras.arsenal.actual]
-	var compra := "MAX" if nivel == 3 else "%d creditos" % mejoras.precio_actual()
-	var estado := "25 creditos / 5 s"
+	var compra := "MAX" if nivel == 3 else "%d CREDITOS" % mejoras.precio_actual()
+	var estado := "25 CREDITOS / 5 S"
 	if mejoras.sobrecarga > 0:
-		estado = "ACTIVA %.1f s" % mejoras.sobrecarga
+		estado = "ACTIVA %.1f S" % mejoras.sobrecarga
 	elif mejoras.enfriamiento > 0:
-		estado = "enfriando %.1f s" % mejoras.enfriamiento
-	instrucciones.text = "U: mejorar arma N%d (%s)  |  F: sobrecarga (%s)\nMejoras validas durante este intento" % [nivel, compra, estado]
+		estado = "ENFRIANDO %.1f S" % mejoras.enfriamiento
+	instrucciones.text = "U  MEJORAR ARMA N%d  %s        F  SOBRECARGA  %s\nSOLO DURANTE ESTE INTENTO" % [nivel, compra, estado]
 
 
 func _mensaje(texto: String, segundos := 3.0) -> void:

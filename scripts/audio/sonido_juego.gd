@@ -73,6 +73,8 @@ var _paquete_anterior := 0
 var _vida_anterior := 0
 var _fallecido := false
 var _ultimo_ui := -1000
+var _ultimo_tic := -1000
+var _agache: Tween
 
 static func iniciar(origen: Node, tipo: String) -> void:
 	if origen.get_tree().get_first_node_in_group("sonido_juego") != null:
@@ -95,12 +97,15 @@ func _ready() -> void:
 	add_to_group("sonido_juego")
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = 10
+	Buses.montar()
 	for evento: String in CLIPS:
 		clips[evento] = AUDIO[evento]
 	for i in range(16):
 		var voz := AudioStreamPlayer.new()
 		voz.name = "Efecto%d" % i
 		voz.process_mode = Node.PROCESS_MODE_ALWAYS if i >= 12 else Node.PROCESS_MODE_PAUSABLE
+		## Las cuatro ultimas son las de interfaz (ver reproducir).
+		voz.bus = Buses.INTERFAZ if i >= 12 else Buses.EFECTOS
 		add_child(voz)
 		voces.append(voz)
 	for evento: String in CLIPS:
@@ -111,6 +116,7 @@ func _ready() -> void:
 		aviso.process_mode = Node.PROCESS_MODE_PAUSABLE
 		aviso.stream = clips[evento]
 		aviso.volume_db = CLIPS[evento]
+		aviso.bus = Buses.INTERFAZ
 		add_child(aviso)
 		avisos[evento] = aviso
 	voz_deposito = AudioStreamPlayer.new()
@@ -118,13 +124,16 @@ func _ready() -> void:
 	voz_deposito.process_mode = Node.PROCESS_MODE_PAUSABLE
 	voz_deposito.stream = clips["depositar_paquete"]
 	voz_deposito.volume_db = CLIPS["depositar_paquete"]
+	voz_deposito.bus = Buses.EFECTOS
 	add_child(voz_deposito)
 	voz_muerte = AudioStreamPlayer.new()
 	voz_muerte.name = "Muerte"
+	voz_muerte.bus = Buses.INTERFAZ
 	add_child(voz_muerte)
 	ambiente = AudioStreamPlayer.new()
 	ambiente.name = "Ambiente"
 	ambiente.process_mode = Node.PROCESS_MODE_PAUSABLE
+	ambiente.bus = Buses.MUSICA
 	add_child(ambiente)
 	var opciones := get_node_or_null("/root/Opciones")
 	if opciones != null:
@@ -153,9 +162,10 @@ func configurar(origen: Node, tipo: String) -> void:
 
 func _aplicar_volumen() -> void:
 	var opciones := get_node_or_null("/root/Opciones")
-	var volumen := clampf(float(opciones.get("volumen")), 0.0, 1.0) if opciones != null else 0.8
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volumen, 0.0001)))
-	AudioServer.set_bus_mute(0, volumen <= 0.0)
+	if opciones != null:
+		opciones.aplicar_audio()
+	else:
+		Buses.maestro(0.8)
 
 func reproducir(evento: String, tono: float = 1.0, ganancia: float = 0.0) -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or not clips.has(evento):
@@ -175,8 +185,11 @@ func reproducir(evento: String, tono: float = 1.0, ganancia: float = 0.0) -> voi
 		if get_tree().paused or aviso.playing or not aviso.is_inside_tree():
 			return
 		aviso.play()
+		_agachar(aviso.stream.get_length())
 		reproducciones[evento] = int(reproducciones.get(evento, 0)) + 1
 		return
+	if evento == "oleada":
+		_agachar(0.9)
 	var inicio := 12 if ui else 0
 	var final := 16 if ui else 12
 	var voz: AudioStreamPlayer = voces[inicio]
@@ -193,17 +206,45 @@ func reproducir(evento: String, tono: float = 1.0, ganancia: float = 0.0) -> voi
 	voz.play()
 	reproducciones[evento] = int(reproducciones.get(evento, 0)) + 1
 
+func _agachar(segundos: float) -> void:
+	## Baja el ambiente mientras suena un aviso y lo devuelve despues.
+	## Sin esto el zumbido de fondo compite con la voz que avisa de que
+	## acaba de entrar un robot, y las dos se pierden.
+	if ambiente == null or not ambiente.playing or not AMBIENTES.has(modo):
+		return
+	var base: float = AMBIENTES[modo]
+	if _agache != null and _agache.is_valid():
+		_agache.kill()
+	_agache = create_tween()
+	_agache.tween_property(ambiente, "volume_db", base - 7.0, 0.12)
+	_agache.tween_interval(maxf(segundos, 0.2))
+	_agache.tween_property(ambiente, "volume_db", base, 0.5)
+
+
+func _tic_impacto(critico: bool) -> void:
+	## El tic seco al confirmar un impacto. Es el refuerzo que mas se
+	## nota en un shooter: sin el, disparar a un robot a diez metros no
+	## se distingue de fallar. Con freno, que la ametralladora dispara
+	## mas rapido de lo que el oido separa dos clics.
+	var ahora := Time.get_ticks_msec()
+	if ahora - _ultimo_tic < 55:
+		return
+	_ultimo_tic = ahora
+	reproducir("seleccion", 1.75 if critico else 1.45, -4.0)
+
+
 func _sonido_posicional(evento: String, posicion: Vector3) -> void:
 	if _fallecido or get_tree().paused:
 		return
 	for i in range(_espaciales.size() - 1, -1, -1):
 		if not is_instance_valid(_espaciales[i]):
 			_espaciales.remove_at(i)
-	if _espaciales.size() >= 8:
+	if _espaciales.size() >= 12:
 		return
 	var voz := AudioStreamPlayer3D.new()
 	voz.process_mode = Node.PROCESS_MODE_PAUSABLE
 	voz.top_level = true
+	voz.bus = Buses.EFECTOS
 	voz.stream = clips[evento]
 	voz.volume_db = float(CLIPS[evento])
 	voz.max_distance = 30.0
@@ -318,6 +359,8 @@ func _registrar(nodo: Node) -> void:
 		nodo.connect("oleada_empezo", func(_numero: int): reproducir("oleada"))
 	if nodo.has_signal("arena_superada"):
 		nodo.connect("arena_superada", func(): reproducir("entrega"))
+	if nodo.has_signal("golpe_confirmado"):
+		nodo.connect("golpe_confirmado", _tic_impacto)
 
 func _ui_hover(boton: BaseButton) -> void:
 	if boton.is_visible_in_tree() and not boton.disabled:

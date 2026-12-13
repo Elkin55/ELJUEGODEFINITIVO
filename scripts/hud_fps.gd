@@ -24,6 +24,10 @@ var rojo := 0.0
 
 
 func _ready() -> void:
+	# El menu de pausa oculta por este grupo todo lo que dibuje encima
+	# del juego: si no, el HUD se transparenta bajo el velo y choca con
+	# los textos de la pausa.
+	add_to_group("hud")
 	Creditos.cambiaron.connect(_on_creditos)
 	_on_creditos(Creditos.total, 0)
 	await get_tree().process_frame
