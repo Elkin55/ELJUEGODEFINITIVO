@@ -86,3 +86,7 @@ Hallazgos anteriores fuera de este alcance: `node_3d.gd` contiene dos identifica
 inexistentes (`anim`, `comer_sandia`) y esta marcado como legacy por AGENTS.md.
 La arena emite una advertencia de UID de la textura de `arms_rig.glb`; Godot resuelve
 la textura por su ruta y las pruebas pasan. No se modificaron esos assets de Elkin.
+
+## Argumentación técnica, informes e historial de cambios
+
+Todos los agentes deben seguir las secciones 7 y 8 de [AGENTS.md](../AGENTS.md). Los informes deben explicar los nodos, jerarquías, parámetros, funciones de GDScript, mecanismos y comprobaciones reales de cada componente. Los mensajes de commits autorizados deben dejar un respaldo técnico del motivo, la implementación, la verificación y los pendientes relevantes, con un título breve y un cuerpo detallado según el alcance. No presentar una inspección del código como una prueba ejecutada ni inventar evidencia. Estas instrucciones no autorizan commits o push por sí mismas.

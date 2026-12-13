@@ -43,3 +43,48 @@ Respetar la separación oficial entre ambos modos y no editar escenas equivocada
 - Trabajar en ramas cortas por funcionalidad (`feat/...`, `fix/...`) saliendo de `main`.
 - Si una tarea requiere modificar un archivo compartido (`project.godot`, niveles `.tscn`, `.glb` o `scripts/post_import_colision.gd`) o un archivo del área de otro integrante, **detenerse y confirmar con el usuario antes de editarlo**.
 
+### 7. Profundidad de la argumentación técnica y los informes
+
+Cuando el usuario solicite argumentación técnica o un informe, explicar **cómo está implementado cada componente y por qué se tomaron esas decisiones**, con evidencia del código y las escenas del proyecto. No basta con describir su función general, por ejemplo: «Se implementó una cámara que sigue al jugador».
+
+Para cada componente documentado, desarrollar los puntos que correspondan:
+
+- Qué nodos, escenas, scripts y recursos lo componen, indicando sus nombres y rutas reales.
+- Cómo se relacionan jerárquicamente y cómo se comunican mediante referencias, señales, métodos y autoloads.
+- Qué parámetros controlan su comportamiento, sus valores relevantes y el efecto de modificarlos.
+- Qué funciones de GDScript implementan el comportamiento, cuándo se ejecutan y cómo modifican el estado, la posición o la rotación.
+- Qué algoritmos o mecanismos se utilizan, cómo funcionan y por qué se eligieron.
+- Cómo se resuelven las restricciones y los casos relevantes del componente, como colisiones, límites, interrupciones o sincronización.
+- Cómo se comprueba el resultado durante la ejecución: escenario, acciones realizadas, resultado esperado, resultado observado y evidencia disponible.
+
+En el caso de la cámara, explicar los nodos y su jerarquía, los parámetros de seguimiento y giro, las funciones que modifican posición y rotación, la interpolación que suaviza el movimiento, el mecanismo que evita atravesar paredes y obstáculos y la comprobación en ejecución. Aplicar una profundidad equivalente a los demás componentes según su naturaleza.
+
+Describir únicamente lo que existe en la implementación revisada. Distinguir entre inspección del código, comprobaciones ejecutadas, resultados observados y validaciones pendientes. Si un mecanismo no está implementado o no se ha comprobado, indicarlo expresamente; no inventar funciones, valores, pruebas ni evidencias para completar el informe.
+
+### 8. Mensajes de commit como respaldo técnico del trabajo
+
+Cuando el usuario autorice crear commits, redactar sus mensajes con el mismo criterio de precisión técnica para que el historial permita reconstruir qué se hizo, por qué y cómo se verificó. Esta regla define el contenido del mensaje; no autoriza por sí sola a hacer commits o push.
+
+- Usar un título breve con tipo, área y cambio concreto, por ejemplo: `fix(camara): suavizar el giro y limitar la inclinación`.
+- Añadir un cuerpo con el problema o propósito, el comportamiento anterior y el resultante cuando corresponda.
+- Identificar los archivos, nodos, funciones y parámetros relevantes que cambiaron y explicar el mecanismo implementado y el motivo de la decisión.
+- Registrar las comprobaciones realmente realizadas y su resultado. Si solo cambió documentación, indicar la revisión documental; no atribuir pruebas de ejecución que no se hicieron.
+- Indicar limitaciones, riesgos o validaciones pendientes cuando existan.
+- Ajustar el detalle al alcance real del cambio: evitar mensajes genéricos como «mejoras» o «arreglos», así como listas de archivos sin explicación técnica.
+
+Usar esta estructura para el cuerpo, omitiendo los apartados que no correspondan:
+
+```text
+Motivo:
+Problema concreto o necesidad que resuelve el cambio.
+
+Implementación:
+Archivos y componentes modificados, funciones o parámetros relevantes,
+mecanismo aplicado y razones de la decisión.
+
+Verificación:
+Comprobaciones realizadas y resultados observados, o validación pendiente.
+
+Limitaciones o pendientes:
+Aspectos relevantes que todavía requieren atención, si existen.
+```
