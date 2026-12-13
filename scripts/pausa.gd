@@ -11,11 +11,11 @@ extends CanvasLayer
 const MENU := "res://escenas/MenuInicio.tscn"
 
 const OPCIONES := [
-	{"texto": "REANUDAR", "nota": "volver a la partida donde estaba",
+	{"texto": "REANUDAR", "nota": "volver a la partida",
 		"color": Color(0.0, 0.94, 0.82)},
-	{"texto": "AJUSTES", "nota": "raton, camara y los cuatro canales de sonido",
+	{"texto": "AJUSTES", "nota": "raton, camara y sonido",
 		"color": Color(1.0, 0.70, 0.13)},
-	{"texto": "SALIR AL MENU", "nota": "se pierde el avance de esta partida",
+	{"texto": "SALIR AL MENU", "nota": "regresar al puesto de control",
 		"color": Color(1.0, 0.18, 0.53)},
 ]
 
@@ -82,6 +82,8 @@ func _raton(evento: InputEvent) -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
+	if get_tree().get_first_node_in_group("resultado_partida") != null:
+		return
 	if panel.visible:
 		return          # el panel de ajustes se cierra solo con ESC
 	if e.is_action_pressed("menu"):

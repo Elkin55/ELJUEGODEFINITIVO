@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://dmetomxqx7ayu"]
+
+[ext_resource type="Script" path="res://scripts/vista_resultado.gd" id="1_0141m"]
+
+[node name="VistaResultado" type="Control" unique_id=1965176930]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_0141m")

@@ -49,6 +49,10 @@ var creditos: int:
 var racha: int = 0
 var clasificados_ok: int = 0
 var perdidos: int = 0
+var entregas_incorrectas: int = 0
+var creditos_ganados: int = 0
+var tiempo_supervivencia := 0.0
+var finalizado := false
 var nivel_dificultad: int = 1
 var velocidad_actual: float = 1.4
 var intervalo_actual: float = 3.8
@@ -64,6 +68,7 @@ var _enemigos_activos: Array[Node3D] = []
 
 func _ready() -> void:
 	add_to_group("gestor_paquetes")
+	Creditos.cambiaron.connect(_registrar_creditos)
 	_navegacion = preload("res://escenas/NavegacionSala.tscn").instantiate()
 	get_parent().add_child.call_deferred(_navegacion)
 	velocidad_actual = velocidad_inicial
@@ -76,6 +81,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if finalizado:
+		return
+	tiempo_supervivencia += delta
 	_limpiar_referencias()
 
 	_reloj_dificultad += delta
@@ -125,6 +133,8 @@ func _generar_paquete() -> void:
 
 
 func _on_paquete_entregado(compuerta: CompuertaPaquetes, paquete: Node, correcto: bool, creditos_base: int) -> void:
+	if finalizado:
+		return
 	if is_instance_valid(paquete):
 		if paquete.has_method("animar_entrega"):
 			paquete.animar_entrega(compuerta.global_position + Vector3.UP * 1.1)
@@ -144,6 +154,7 @@ func _on_paquete_entregado(compuerta: CompuertaPaquetes, paquete: Node, correcto
 			_reloj_dificultad = 0.0
 			_subir_nivel_dificultad()
 	else:
+		entregas_incorrectas += 1
 		_sobrecargar_sala()
 		racha = 0
 		var descuento := Creditos.penalizar(penalizacion_error_creditos)
@@ -152,6 +163,8 @@ func _on_paquete_entregado(compuerta: CompuertaPaquetes, paquete: Node, correcto
 
 
 func _on_paquete_perdido(paquete: PaqueteDatos) -> void:
+	if finalizado:
+		return
 	_sobrecargar_sala()
 	perdidos += 1
 	racha = 0
@@ -261,3 +274,11 @@ func _limpiar_referencias() -> void:
 
 func _sobrecargar_sala() -> void:
 	get_tree().call_group("peligros_sala", "sobrecargar", 4.0)
+
+func finalizar_intento() -> void:
+	finalizado = true
+
+
+func _registrar_creditos(_total: int, delta: int) -> void:
+	if not finalizado:
+		creditos_ganados += maxi(0, delta)

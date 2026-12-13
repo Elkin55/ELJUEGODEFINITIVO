@@ -7,8 +7,9 @@
 [ext_resource type="Script" uid="uid://kbqw5lull1ms" path="res://scripts/gestor_paquetes.gd" id="5_gestor"]
 [ext_resource type="PackedScene" uid="uid://bgwwfwmw0u7bc" path="res://escenas/Paquete.tscn" id="6_paquete"]
 [ext_resource type="PackedScene" uid="uid://bf1uph5aje733" path="res://escenas/CompuertaPaquetes.tscn" id="7_compuerta"]
-[ext_resource type="PackedScene" path="res://escenas/Enemigo.tscn" id="8_enemigo"]
+[ext_resource type="PackedScene" uid="uid://bvadfx5milmi2" path="res://escenas/Enemigo.tscn" id="8_enemigo"]
 [ext_resource type="PackedScene" uid="uid://dyl1r6pc4l7ue" path="res://escenas/PeligrosSala.tscn" id="9_kmqms"]
+[ext_resource type="PackedScene" uid="uid://ge5tb0x3wj1t" path="res://escenas/PantallaMuerteSala.tscn" id="10_8gdmg"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -63,6 +64,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.2, 3)
 script = ExtResource("5_gestor")
 escena_paquete = ExtResource("6_paquete")
 escena_enemigo = ExtResource("8_enemigo")
+puntos_spawn_enemigo = PackedVector3Array(7.2, 0.1, 2.5, -7.2, 0.1, 2.5, 7.2, 0.1, -2.5, -7.2, 0.1, -2.5)
 
 [node name="Compuertas" type="Node3D" parent="." unique_id=1262639325]
 
@@ -94,3 +96,5 @@ color_compuerta = Color(0.18, 1, 0.48, 1)
 creditos_base = 40
 
 [node name="PeligrosSala" parent="." unique_id=1803762643 instance=ExtResource("9_kmqms")]
+
+[node name="PantallaMuerteSala" parent="." unique_id=536475828 instance=ExtResource("10_8gdmg")]

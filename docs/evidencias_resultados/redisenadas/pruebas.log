@@ -1,0 +1,39 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+COMPROBACION: contabiliza ingresos positivos
+COMPROBACION: las penalizaciones no borran ingresos
+COMPROBACION: dos clasificaciones correctas
+COMPROBACION: registra entrega incorrecta
+COMPROBACION: el error reinicia la racha
+COMPROBACION: incluye bonus de racha
+COMPROBACION: la muerte pausa inmediatamente
+COMPROBACION: el gestor cierra el intento
+COMPROBACION: oculta el HUD
+COMPROBACION: muestra resultado de sala
+COMPROBACION: congela tiempo y perdidas
+COMPROBACION: resumen de correctos y errores
+COMPROBACION: resumen separa ingresos del saldo
+COMPROBACION: la pausa no interfiere con el resultado
+COMPROBACION: reintento restaura vida y actividad
+COMPROBACION: reinicia estadisticas y dificultad
+COMPROBACION: conserva saldo y reinicia ingresos del intento
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] _cargar (res://tests/probar_resultados.gd:24)
+COMPROBACION: derrota de arena conectada
+COMPROBACION: oculta ambos HUD de arena
+COMPROBACION: volver al menu libera la pausa
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] _cargar (res://tests/probar_resultados.gd:24)
+COMPROBACION: victoria conectada al evento final
+COMPROBACION: vista de victoria
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] recargar (res://scripts/fundido.gd:46)
+       [1] oscurecer (res://scripts/fundido.gd:73)
+COMPROBACION: jugar otra vez reinicia arena
+RESULTADOS: 23 comprobaciones, 0 fallos

@@ -170,13 +170,4 @@ func _on_combo(golpes: int) -> void:
 
 func _on_muerte() -> void:
 	muerto = true
-	lienzo.poner_caido(true)
-	set_process_input(true)
-
-
-func _input(evento: InputEvent) -> void:
-	if not muerto:
-		return
-	if evento is InputEventKey and evento.pressed and evento.keycode == KEY_R:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-		get_tree().reload_current_scene()
+	hide()

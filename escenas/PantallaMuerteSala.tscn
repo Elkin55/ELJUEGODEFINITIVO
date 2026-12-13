@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://ge5tb0x3wj1t"]
+
+[ext_resource type="Script" path="res://scripts/pantalla_muerte_sala.gd" id="1_327qa"]
+[ext_resource type="PackedScene" uid="uid://dmetomxqx7ayu" path="res://escenas/VistaResultado.tscn" id="2_yej72"]
+
+[node name="PantallaMuerteSala" type="CanvasLayer" unique_id=536475828]
+script = ExtResource("1_327qa")
+
+[node name="Caja" parent="." unique_id=1965176930 instance=ExtResource("2_yej72")]
