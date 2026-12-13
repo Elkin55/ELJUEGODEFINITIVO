@@ -22,6 +22,13 @@ const BRAZO_SUP := "upper_arm."
 const BRAZO_INF := "forearm."
 const DEDOS := ["f_index", "f_middle", "f_ring", "f_pinky"]
 const PULGAR := "thumb"
+const BIBLIOTECA_AGARRES: AnimationLibrary = preload("res://animaciones/agarres_fps.tres")
+const NOMBRES_AGARRES := ["Puno", "Cuchillo", "Pistola", "Escopeta", "Ametralladora"]
+
+## Las acciones se editan en arte/poses_armas/agarres_fps.blend. La biblioteca
+## guarda rotaciones locales y anclajes, sin duplicar la malla original del rig.
+@export var usar_poses_blender := true
+var poses_autoradas: Array[Dictionary] = []
 
 ## Cuanto cierra cada falange de cada dedo, en grados, y por postura.
 ##
@@ -129,7 +136,7 @@ const ARMAS := [
 		"patada": 0.095, "sacudida": 5.0,
 	},
 	{   # 4 AMETRALLADORA (modelo SMG)
-		"escena": "res://modelos/armas/Gun_SMG_Ammo.fbx",
+		"escena": "res://modelos/armas/poses/SMG_Compacta.glb", "autorado": true,
 		"largo": 0.38, "agarre": 0.34, "alza": 0.26,
 		"sup": Vector3(0.23, -0.55, -0.80), "inf": Vector3(0.06, -0.14, -0.99),
 		"mano": Vector3(0.0, 0.0, -90.0), "dedos": "gatillo",
@@ -140,7 +147,7 @@ const ARMAS := [
 
 @export_group("Colocacion")
 @export var modelo: Node3D
-@export var sitio_hombro := Vector3(0.17, -0.115, 0.25)
+@export var sitio_hombro := Vector3(0.13, 0.025, 0.13)
 @export var giro_brazos := Vector3(0.0, 180.0, 0.0)   ## el rig mira al +Z
 @export var codo_der := Vector3(0.9, -0.8, 0.5)       ## hacia donde abre el codo
 @export var codo_izq := Vector3(-0.9, -0.8, 0.4)
@@ -239,6 +246,30 @@ func _ready() -> void:
 	soporte.name = "Arma"
 	add_child(soporte)
 	_cargar_armas()
+	_cargar_poses_autoradas()
+
+
+func _cargar_poses_autoradas() -> void:
+	poses_autoradas.clear()
+	for nombre in NOMBRES_AGARRES:
+		var animacion := BIBLIOTECA_AGARRES.get_animation(nombre)
+		var pose := {"R": {}, "L": {}}
+		for pista in animacion.get_track_count():
+			var hueso := String(animacion.track_get_path(pista).get_subname(0))
+			var indice := esqueleto.find_bone(hueso)
+			if indice < 0:
+				push_error("[agarres] El rig no contiene el hueso " + hueso)
+				continue
+			pose[hueso.right(1)][indice] = animacion.rotation_track_interpolate(pista, 0.0)
+		for clave in animacion.get_meta_list():
+			pose[clave] = animacion.get_meta(clave)
+		poses_autoradas.append(pose)
+
+
+func _pose_autorada() -> Dictionary:
+	if usar_poses_blender and arma_actual < poses_autoradas.size():
+		return poses_autoradas[arma_actual]
+	return {}
 
 
 # ===========================================================================
@@ -250,6 +281,12 @@ func _process(p: float) -> void:
 	var d: Dictionary = ARMAS[arma_actual] if arma_actual < ARMAS.size() else ARMAS[0]
 
 	_mover_viewmodel(p)
+	var pose := _pose_autorada()
+	if not pose.is_empty():
+		esqueleto.set_bone_pose_position(esqueleto.find_bone("shoulder.L"), pose.hombro_izquierdo)
+		# Restaurar ANTES de resolver IK: al salir de la pistola el brazo estaba oculto.
+		var escala_izq := Vector3.ONE if dos_manos or arma_actual == 0 else Vector3.ONE * 0.001
+		esqueleto.set_bone_pose_scale(esqueleto.find_bone("upper_arm.L"), escala_izq)
 
 	# 1. brazo derecho: pose del arma, estirada si esta pegando
 	var sup: Vector3 = d["sup"]
@@ -395,6 +432,16 @@ func _apuntar(hueso: String, hacia_camara: Vector3) -> void:
 
 
 func _orientar_muneca(lado: String, rake: float, roll := 0.0) -> void:
+	var pose := _pose_autorada()
+	if not pose.is_empty():
+		var mano := esqueleto.find_bone(HUESO_MANO + lado)
+		var padre_mano := esqueleto.get_bone_parent(mano)
+		var deseada := Basis(pose.mano_derecha if lado == "R" else pose.mano_izquierda)
+		if lado == "L" and pose.has("anclaje_apoyo"):
+			deseada = esqueleto.global_basis.inverse() * (soporte.global_transform * pose.anclaje_apoyo).basis
+		var local := esqueleto.get_bone_global_pose(padre_mano).basis.inverse() * deseada
+		esqueleto.set_bone_pose_rotation(mano, local.orthonormalized().get_rotation_quaternion())
+		return
 	## Orienta la muneca DEDUCIENDOLA del arma, no con angulos a ojo.
 	##
 	## Al agarrar una pistola la mano queda asi respecto al arma:
@@ -439,6 +486,9 @@ func _agarrar_con_izquierda() -> void:
 	if arma_actual < tomas.size():
 		local = tomas[arma_actual]
 	var toma: Vector3 = soporte.global_transform * (local + ajuste_toma)
+	var pose := _pose_autorada()
+	if pose.has("anclaje_apoyo"):
+		toma = (soporte.global_transform * (pose.anclaje_apoyo as Transform3D)).origin
 
 	# hombro izquierdo en mundo
 	var hombro: Vector3 = (esqueleto.global_transform
@@ -464,7 +514,7 @@ func _agarrar_con_izquierda() -> void:
 		eje = dir.cross(Vector3.UP)
 	eje = eje.normalized()
 
-	var dir_sup := dir.rotated(eje, -acos(coseno))
+	var dir_sup := dir.rotated(eje, acos(coseno) if not pose.is_empty() else -acos(coseno))
 	var codo := hombro + dir_sup * l1
 	var dir_inf := (toma - codo).normalized()
 
@@ -484,6 +534,11 @@ func _guardar_izquierda() -> void:
 
 
 func _cerrar_mano(lado: String, pose: String, fuerza := 1.0) -> void:
+	var autorada := _pose_autorada()
+	if not autorada.is_empty():
+		for indice: int in autorada[lado]:
+			esqueleto.set_bone_pose_rotation(indice, autorada[lado][indice])
+		return
 	if lado == "L":
 		var i := esqueleto.find_bone(BRAZO_SUP + "L")
 		if i >= 0:
@@ -610,6 +665,11 @@ func _colocar_arma() -> void:
 	if i_man < 0:
 		return
 	var t_man: Transform3D = esqueleto.global_transform * esqueleto.get_bone_global_pose(i_man)
+	var pose := _pose_autorada()
+	if not pose.is_empty():
+		# Anclaje rigido autorado: no depende de la curvatura de los dedos.
+		soporte.global_transform = t_man * (pose.anclaje_arma as Transform3D)
+		return
 	# El hueco del puno -donde entra una empunadura- cae entre la base de
 	# la mano y la falange media del dedo corazon ya cerrado. Se saca de
 	# los propios huesos, asi que vale aunque cambie el rig o la pose.
@@ -650,9 +710,10 @@ func _cargar_armas() -> void:
 			continue
 		var pieza := esc.instantiate() as Node3D
 		soporte.add_child(pieza)
-		tomas.append(_encajar(pieza, datos))
+		tomas.append(Vector3.ZERO if datos.get("autorado", false) else _encajar(pieza, datos))
 		pieza.visible = false
-		_pintar(pieza)
+		if not datos.get("autorado", false):
+			_pintar(pieza)
 		piezas.append(pieza)
 
 
