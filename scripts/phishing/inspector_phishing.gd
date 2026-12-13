@@ -23,6 +23,7 @@ var controles: Label
 var objetivo: Label
 var vence_resultado := 0
 var termina := 0
+var ficha_visual: PanelContainer
 
 
 func _ready() -> void:
@@ -43,6 +44,8 @@ func _process(_delta: float) -> void:
 	capa.visible = vivo and not get_tree().paused and not desactivado
 	var quiere: bool = disponible and not encuentro.muerto and not encuentro.mezclando and Input.is_action_pressed("atacar_fuerte")
 	actualizar_foco(quiere)
+	panel.set("acento", Estilo.AMBAR if ralentizado else Estilo.CIAN)
+	estado.add_theme_color_override("font_color", Estilo.AMBAR if ralentizado else Estilo.APAGADO)
 	if encuentro.muerto:
 		estado.text = "AMENAZA NEUTRALIZADA · El combate continúa"
 	elif encuentro.mezclando:
@@ -53,6 +56,7 @@ func _process(_delta: float) -> void:
 		estado.text = "Mantén CLIC DERECHO: cámara lenta y lectura de enlaces"
 	if vence_resultado > 0 and Time.get_ticks_msec() >= vence_resultado:
 		resultado.text = ""
+		ficha_visual.set("acento", Estilo.CIAN)
 	if termina > 0 and Time.get_ticks_msec() >= termina:
 		encuentro.queue_free()
 
@@ -102,7 +106,8 @@ func _vida(actual: int, maxima: int) -> void:
 
 func _resultado(texto: String, acierto: bool) -> void:
 	resultado.text = texto
-	resultado.add_theme_color_override("font_color", Color("b8d7c4") if acierto else Color("edc29a"))
+	resultado.add_theme_color_override("font_color", Estilo.CIAN if acierto else Estilo.MAGENTA)
+	ficha_visual.set("acento", Estilo.CIAN if acierto else Estilo.MAGENTA)
 	vence_resultado = Time.get_ticks_msec() + 9000
 
 
@@ -148,75 +153,89 @@ func _crear_hud() -> void:
 	capa.layer = 4
 	add_child(capa)
 	var raiz := Control.new()
+	raiz.name = "InterfazPhishing"
 	raiz.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(raiz)
 	var superior := _caja(raiz)
-	superior.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	superior.offset_left = -450
-	superior.offset_right = 450
-	superior.offset_top = 24
+	superior.name = "EstadoEncuentro"
+	superior.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	superior.offset_left = 54
+	superior.offset_right = 850
+	superior.offset_top = 126
 	var fila := _contenido(superior)
-	encabezado = _texto(fila, "EL SUPLANTADOR / PHISHING", 23)
+	_texto(fila, "PUESTO DE CONTROL  //  AMENAZA DE SUPLANTACION", 12, Estilo.CIAN)
+	encabezado = _texto(fila, "EL SUPLANTADOR / PHISHING", 20)
+	encabezado.name = "Integridad"
 	barra = ProgressBar.new()
-	barra.custom_minimum_size.y = 13
+	barra.custom_minimum_size.y = 5
 	barra.show_percentage = false
-	barra.add_theme_stylebox_override("background", _estilo(Color("303941")))
-	barra.add_theme_stylebox_override("fill", _estilo(Color("c6a272")))
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	barra.add_theme_stylebox_override("background", _estilo(Estilo.TENUE))
+	barra.add_theme_stylebox_override("fill", _estilo(Estilo.AMBAR))
 	fila.add_child(barra)
-	estado = _texto(fila, "Mantén CLIC DERECHO para inspeccionar", 18)
+	estado = _texto(fila, "Mantén CLIC DERECHO para inspeccionar", 14, Estilo.APAGADO)
 	panel = _caja(raiz)
+	panel.name = "AnalisisMensaje"
 	panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	panel.offset_left = -520
-	panel.offset_right = -30
-	panel.offset_top = 200
+	panel.offset_left = -636
+	panel.offset_right = -54
+	panel.offset_top = 174
 	var contenido := _contenido(panel)
-	_texto(contenido, "INSPECTOR DE MENSAJES", 17, Color("d4b58a"))
-	asunto = _texto(contenido, "", 23)
-	remitente = _texto(contenido, "", 18, Color("aebdca"))
-	_texto(contenido, "DESTINO REAL DEL ENLACE", 16, Color("d4b58a"))
-	direccion = _texto(contenido, "", 23)
+	var titulo := _texto(contenido, "ANÁLISIS DE MENSAJE", 21)
+	titulo.add_theme_font_override("font", Estilo.fuerte())
+	_regla(contenido, Estilo.CIAN)
+	asunto = _texto(contenido, "", 17, Estilo.CIAN)
+	asunto.name = "Asunto"
+	remitente = _texto(contenido, "", 14, Estilo.APAGADO)
+	_texto(contenido, "DESTINO REAL DEL ENLACE", 12, Estilo.AMBAR)
+	direccion = _texto(contenido, "", 20)
+	direccion.name = "DestinoReal"
 	direccion.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
-	_texto(contenido, "Dominio autorizado: empresa.example\nTambién sus subdominios, por ejemplo acceso.empresa.example.", 18, Color("b8d7c4"))
-	_texto(contenido, "HTTPS cifra la conexión; no demuestra que el sitio sea legítimo. Revisa el destino completo.", 18, Color("aebdca"))
+	_regla(contenido, Estilo.TENUE)
+	_texto(contenido, "Dominio autorizado: empresa.example\nTambién sus subdominios, por ejemplo acceso.empresa.example.", 13, Estilo.APAGADO)
+	_texto(contenido, "HTTPS cifra la conexión; no demuestra que el sitio sea legítimo. Revisa el destino completo.", 12, Estilo.APAGADO)
 	panel.hide()
-	var inferior := _caja(raiz)
-	inferior.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	inferior.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	inferior.offset_left = -460
-	inferior.offset_right = 460
-	inferior.offset_top = -225
-	inferior.offset_bottom = -115
-	var instrucciones := _contenido(inferior)
-	controles = _texto(instrucciones, "6  FILTRO ANTIPHISHING     ·     CLIC IZQUIERDO  Bloquear impostor", 19)
-	objetivo = _texto(instrucciones, "Hay 1 enlace malicioso y 3 legítimos. Solo bloquea el malicioso.", 18, Color("aebdca"))
-	resultado = _texto(instrucciones, "", 18)
+	ficha_visual = _caja(raiz)
+	ficha_visual.name = "Respuesta"
+	ficha_visual.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	ficha_visual.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	ficha_visual.offset_left = 54
+	ficha_visual.offset_right = 904
+	ficha_visual.offset_top = -246
+	ficha_visual.offset_bottom = -116
+	var instrucciones := _contenido(ficha_visual)
+	controles = _texto(instrucciones, "6  FILTRO ANTIPHISHING     ·     CLIC IZQUIERDO  Bloquear impostor", 15)
+	objetivo = _texto(instrucciones, "Hay 1 enlace malicioso y 3 legítimos. Solo bloquea el malicioso.", 14, Estilo.APAGADO)
+	resultado = _texto(instrucciones, "", 15)
 
 
 func _caja(padre: Control) -> PanelContainer:
 	var caja := PanelContainer.new()
-	caja.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caja.add_theme_stylebox_override("panel", _estilo(Color(0.055, 0.072, 0.09, 0.96)))
+	caja.set_script(preload("res://scripts/phishing/panel_analisis.gd"))
 	padre.add_child(caja)
 	return caja
 
 
 func _contenido(caja: PanelContainer) -> VBoxContainer:
 	var margen := MarginContainer.new()
-	for lado in ["left", "right", "top", "bottom"]:
-		margen.add_theme_constant_override("margin_" + lado, 16)
+	for lado in ["left", "right"]:
+		margen.add_theme_constant_override("margin_" + lado, 26)
+	for lado in ["top", "bottom"]:
+		margen.add_theme_constant_override("margin_" + lado, 20)
 	margen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caja.add_child(margen)
 	var columna := VBoxContainer.new()
-	columna.add_theme_constant_override("separation", 10)
+	columna.add_theme_constant_override("separation", 8)
 	columna.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margen.add_child(columna)
 	return columna
 
 
-func _texto(padre: Node, texto: String, tamano: int, color := Color("e2e8ee")) -> Label:
+func _texto(padre: Node, texto: String, tamano: int, color := Estilo.HUESO) -> Label:
 	var etiqueta := Label.new()
 	etiqueta.text = texto
+	etiqueta.add_theme_font_override("font", Estilo.media())
 	etiqueta.add_theme_font_size_override("font_size", tamano)
 	etiqueta.add_theme_color_override("font_color", color)
 	etiqueta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -225,8 +244,15 @@ func _texto(padre: Node, texto: String, tamano: int, color := Color("e2e8ee")) -
 	return etiqueta
 
 
+func _regla(padre: Control, color: Color) -> void:
+	var regla := ColorRect.new()
+	regla.color = color
+	regla.custom_minimum_size.y = 1
+	regla.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	padre.add_child(regla)
+
+
 func _estilo(color: Color) -> StyleBoxFlat:
 	var estilo := StyleBoxFlat.new()
 	estilo.bg_color = color
-	estilo.set_corner_radius_all(6)
 	return estilo

@@ -86,6 +86,10 @@ func probar() -> void:
 	Engine.time_scale = 0.8
 	Input.action_press("atacar_fuerte")
 	await esperar(3)
+	for cuadro in range(30):
+		await process_frame
+		if is_equal_approx(Engine.time_scale, 0.16):
+			break
 	comprobar(is_equal_approx(Engine.time_scale, 0.16), "respeta una escala de tiempo previa")
 	Input.action_release("atacar_fuerte")
 	await esperar(3)

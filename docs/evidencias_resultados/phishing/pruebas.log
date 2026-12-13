@@ -1,0 +1,61 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: Intel - Intel(R) Iris(R) Xe Graphics
+
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] probar (res://tests/probar_phishing.gd:32)
+OK: filtro en la ranura 6 del Arsenal real
+OK: HUD muestra las seis ranuras
+OK: aparece entre la segunda y la tercera oleada
+OK: no mezcla enemigos comunes con la lectura
+OK: cuatro copias y barra conectada
+OK: raycast de inspección alcanza al dron en la arena
+OK: las paredes impiden leer a través de ellas
+[diagnóstico entrada] ratón=2 foco=true jugador=Jugador:<CharacterBody3D#78819363402> acción=true
+OK: mantener clic derecho ralentiza al 20 %
+OK: inspección muestra el destino real del objetivo
+OK: pausa restaura tiempo y retira panel
+OK: respeta una escala de tiempo previa
+OK: soltar restaura la escala previa exacta
+OK: pistola convencional no daña ni confirma un acierto falso
+OK: cuchillo lanzado/daño genérico no salta la defensa requerida
+OK: bloquear un mensaje legítimo penaliza una sola vez
+OK: explica el error al jugador
+OK: ronda 1: un tiro correcto resta exactamente 100, incluso con impacto repetido
+OK: la señal actualiza la barra de integridad
+OK: las cuatro copias cambian de puesto flotando
+OK: cambia el impostor: seguir al mismo dron no sirve
+OK: ronda 2: un tiro correcto resta exactamente 100, incluso con impacto repetido
+OK: la señal actualiza la barra de integridad
+OK: las cuatro copias cambian de puesto flotando
+OK: cambia el impostor: seguir al mismo dron no sirve
+OK: ronda 3: un tiro correcto resta exactamente 100, incluso con impacto repetido
+OK: la señal actualiza la barra de integridad
+OK: las cuatro copias cambian de puesto flotando
+OK: cambia el impostor: seguir al mismo dron no sirve
+OK: ronda 4: un tiro correcto resta exactamente 100, incluso con impacto repetido
+OK: la señal actualiza la barra de integridad
+OK: una sola victoria y feedback correcto de los cuatro disparos
+OK: al vencer vuelve al arma anterior para continuar el combate
+OK: recompensa del jefe cobrada una sola vez
+OK: victoria desbloquea las oleadas y restaura el tiempo
+[arena] oleada 3: 7 enemigos
+OK: se reanuda exactamente la tercera oleada
+OK: segundo encuentro permite inspeccionar
+OK: muerte cancela encuentro y restaura el tiempo inmediatamente
+OK: precondición de cambio de escena en cámara lenta
+OK: salir de la escena no deja el menú ralentizado
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/phishing/demo_phishing.gd:4)
+OK: entrada rápida conserva su escena para reintentar
+OK: demo inicia el jefe automáticamente sin completar oleadas
+OK: pantalla de muerte encuentra el director dentro de la demo
+WARNING: 'res://modelos/arms_rig.glb': In external resource #0, invalid UID: 'uid://dxai4ussscp60' - using text path instead: 'res://modelos/arms_rig_arms_01.png'.
+   at: open (core/io/resource_format_binary.cpp:1025)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/phishing/demo_phishing.gd:4)
+OK: reintentar recarga la demo a velocidad normal
+RESULTADO PHISHING: 43 pruebas / 0 fallos
