@@ -50,12 +50,11 @@ func _ready() -> void:
 
 
 func _mostrar_modelo() -> void:
-	# Puno y cuchillo siguen siendo del visor; las de fuego van en la mano
-	# del personaje, asi que el visor se apaga cuando toca una de esas.
-	# Con los brazos de verdad puestos, las cajas de relleno solo hacen
-	# falta para el cuchillo, que aun no tiene modelo. El puno es la
-	# propia mano.
-	var propia := brazos != null and actual != 1
+	# Con los brazos puestos, todas las armas las lleva la mano: las de
+	# fuego por su FBX y el cuchillo por el modelo que arma brazos_fps.
+	# El puno es la propia mano. Las cajas de relleno del visor solo
+	# quedan para cuando no hay brazos.
+	var propia := brazos != null
 	# El filtro reutiliza la pistola y su agarre como emisor de bloqueo.
 	var modelo := 2 if actual == 5 else actual
 	for i in range(modelos.size()):
@@ -386,7 +385,7 @@ func esta_en_parry() -> bool:
 # ------------------------------------------------------------------ visual
 func _golpe_visual() -> void:
 	if brazos != null:
-		brazos.patada()
+		brazos.atacar()
 	visor.position.z = reposo.z + 0.16
 	visor.rotation.x = 0.12
 	destello.light_color = armas[actual].color
