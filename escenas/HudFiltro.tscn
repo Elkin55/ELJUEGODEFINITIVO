@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://cctbihjne3vba"]
+
+[ext_resource type="Script" uid="uid://os5w4e0bmy7q" path="res://scripts/filtro/hud_filtro.gd" id="1_2si7t"]
+[ext_resource type="Script" uid="uid://bppcsxjxioymx" path="res://scripts/filtro/hud_filtro_lienzo.gd" id="2_8k1ba"]
+
+[node name="HudFiltro" type="CanvasLayer" unique_id=1438254897]
+script = ExtResource("1_2si7t")
+
+[node name="Lienzo" type="Control" parent="." unique_id=1960738648]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("2_8k1ba")
