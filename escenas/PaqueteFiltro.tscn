@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://dcxyitw8u5by1"]
+
+[ext_resource type="Script" uid="uid://beoviw0kf8oci" path="res://scripts/filtro/paquete_filtro.gd" id="1_hs42m"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_o2wpa"]
+size = Vector3(0.58, 0.4, 0.58)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_b6lnn"]
+size = Vector3(0.58, 0.4, 0.58)
+
+[node name="PaqueteFiltro" type="CharacterBody3D" unique_id=1505975452]
+collision_layer = 8
+script = ExtResource("1_hs42m")
+
+[node name="Malla" type="MeshInstance3D" parent="." unique_id=951219492]
+mesh = SubResource("BoxMesh_o2wpa")
+
+[node name="Colision" type="CollisionShape3D" parent="." unique_id=1805488590]
+shape = SubResource("BoxShape3D_b6lnn")
+
+[node name="Luz" type="OmniLight3D" parent="." unique_id=1488072059]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
+light_energy = 1.1
+omni_range = 2.4
+
+[node name="Etiqueta" type="Label3D" parent="." unique_id=225984261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+billboard = 1
+no_depth_test = true
+text = "10.0.4.17:443
+JSON  12 KB"
+outline_size = 9
