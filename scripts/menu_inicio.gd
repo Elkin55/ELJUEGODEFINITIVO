@@ -6,7 +6,10 @@ extends Control
 ## que zona esta elegida, el registro que se escribe solo, el timelapse
 ## del fondo y el salto a la escena.
 
-const ESCENA_SALA := "res://escenas/Nivel_Sala.tscn"
+## La zona 01 pasa a ser el filtro perimetral. El nivel de la cinta de
+## compuertas (Nivel_Sala.tscn) sigue en el repositorio sin tocar: si el
+## equipo decide volver atras, basta con devolver esta ruta.
+const ESCENA_SALA := "res://escenas/Nivel_Filtro.tscn"
 const ESCENA_ARENA := "res://escenas/Nivel_Arena.tscn"
 
 ## Puntos de vista del fondo: la camara va saltando entre ellos y en cada
@@ -22,9 +25,9 @@ const DURACION_VISTA := 6.5
 
 const ZONAS := [
 	{
-		"num": "01", "nombre": "SALA DE SERVIDORES",
-		"texto": "Clasifica paquetes antes de que la cinta se sature.",
-		"modo": "3RA PERSONA", "amenaza": "MEDIA",
+		"num": "01", "nombre": "FILTRO PERIMETRAL",
+		"texto": "Lee la cabecera y manda cada paquete a su salida.",
+		"modo": "1RA PERSONA", "amenaza": "MEDIA",
 		"color": Color(0.0, 0.94, 0.82),
 	},
 	{

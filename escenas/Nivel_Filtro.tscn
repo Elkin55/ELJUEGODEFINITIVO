@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://modelos/CabinaFiltro.glb" id="1_cabina"]
+[ext_resource type="PackedScene" path="res://escenas/Pausa.tscn" id="3_pausa"]
+[ext_resource type="Script" path="res://scripts/filtro/gestor_filtro.gd" id="4_gestor"]
+[ext_resource type="PackedScene" path="res://escenas/PaqueteFiltro.tscn" id="5_paquete"]
+[ext_resource type="PackedScene" path="res://escenas/HudFiltro.tscn" id="6_hud"]
+[ext_resource type="Script" path="res://scripts/filtro/mirada_puesto.gd" id="7_mirada"]
+[ext_resource type="Script" path="res://scripts/filtro/resultado_filtro.gd" id="8_resultado"]
+[ext_resource type="Script" path="res://scripts/filtro/sala_filtro.gd" id="9_sala"]
+[ext_resource type="Script" path="res://scripts/filtro/manos_operador.gd" id="10_manos"]
+[ext_resource type="PackedScene" path="res://modelos/arms_rig.glb" id="11_brazos"]
+[ext_resource type="Script" path="res://scripts/filtro/tutorial_filtro.gd" id="12_tutorial"]
+
+[sub_resource type="Environment" id="Entorno"]
+background_mode = 1
+background_color = Color(0.03, 0.04, 0.06, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.72, 0.9, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 0
+ssao_enabled = true
+ssao_radius = 0.8
+ssao_intensity = 2.0
+glow_enabled = true
+glow_intensity = 0.45
+glow_bloom = 0.02
+fog_enabled = true
+fog_light_color = Color(0.2, 0.27, 0.38, 1)
+fog_light_energy = 0.5
+fog_density = 0.012
+
+[sub_resource type="CameraAttributesPractical" id="Camara"]
+
+[node name="NivelFiltro" type="Node3D"]
+
+[node name="Entorno" type="WorldEnvironment" parent="."]
+environment = SubResource("Entorno")
+camera_attributes = SubResource("Camara")
+
+[node name="GestorFiltro" type="Node3D" parent="." node_paths=PackedStringArray("tutorial")]
+script = ExtResource("4_gestor")
+escena_paquete = ExtResource("5_paquete")
+tutorial = NodePath("../Tutorial")
+
+[node name="Tutorial" type="Node" parent="." node_paths=PackedStringArray("gestor")]
+script = ExtResource("12_tutorial")
+gestor = NodePath("../GestorFiltro")
+
+[node name="Sala" type="Node3D" parent="."]
+script = ExtResource("9_sala")
+
+[node name="Escenario" parent="Sala" instance=ExtResource("1_cabina")]
+
+[node name="LuzCuarentena" type="OmniLight3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.2, 1.8, -2.6)
+light_color = Color(1, 0.7, 0.13, 1)
+light_energy = 0.9
+omni_range = 3.2
+
+[node name="LuzRed" type="OmniLight3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, -2.5)
+light_color = Color(0, 0.94, 0.82, 1)
+light_energy = 0.9
+omni_range = 3.2
+
+[node name="LuzCifrado" type="OmniLight3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 1.8, -2.6)
+light_color = Color(1, 0.18, 0.53, 1)
+light_energy = 0.9
+omni_range = 3.2
+
+[node name="LuzHorno" type="OmniLight3D" parent="Sala"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, -1.3)
+light_color = Color(1, 0.22, 0.34, 1)
+light_energy = 0.9
+omni_range = 2.4
+
+[node name="TextoCuarentena" type="Label3D" parent="Sala"]
+transform = Transform3D(0.90631, 0, 0.42262, 0, 1, 0, -0.42262, 0, 0.90631, -2.37, 2.755, -2.63)
+pixel_size = 0.0034
+modulate = Color(1, 0.8, 0.35, 1)
+text = "CUARENTENA"
+font_size = 56
+outline_size = 0
+
+[node name="TextoCifrado" type="Label3D" parent="Sala"]
+transform = Transform3D(0.90631, 0, -0.42262, 0, 1, 0, 0.42262, 0, 0.90631, 2.67, 2.755, -2.64)
+pixel_size = 0.0034
+modulate = Color(1, 0.5, 0.72, 1)
+text = "CIFRADO"
+font_size = 56
+outline_size = 0
+
+[node name="TextoRed" type="Label3D" parent="Sala"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.16, 2.315, -1.99)
+pixel_size = 0.0034
+modulate = Color(0.45, 1, 0.93, 1)
+text = "RED INTERNA"
+font_size = 56
+outline_size = 0
+
+[node name="TextoHorno" type="Label3D" parent="Sala"]
+transform = Transform3D(1.00000, 0, 0.00000, 0, 1, 0, -0.00000, 0, 1.00000, 0.16, 0.98, -1.79)
+pixel_size = 0.0034
+modulate = Color(1, 0.5, 0.52, 1)
+text = "INCINERADOR"
+font_size = 56
+outline_size = 0
+
+[node name="LuzMesa" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -0.9)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 1.6
+omni_range = 6
+
+[node name="LuzNaveA" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -6)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 2.4
+omni_range = 9
+
+[node name="LuzNaveB" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.6, -10.5)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 2.0
+omni_range = 8
+
+[node name="LuzCabina" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 1.1)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.9
+omni_range = 3.5
+
+[node name="Manos" type="Node3D" parent="." node_paths=PackedStringArray("escenario", "modelo")]
+script = ExtResource("10_manos")
+escenario = NodePath("../Sala/Escenario")
+modelo = NodePath("Modelo")
+
+[node name="Modelo" parent="Manos" instance=ExtResource("11_brazos")]
+
+[node name="CamaraPuesto" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.992546, 0.121869, 0, -0.121869, 0.992546, 0, 1.62, 1.55)
+fov = 70.0
+near = 0.03
+script = ExtResource("7_mirada")
+
+[node name="HudFiltro" parent="." instance=ExtResource("6_hud")]
+
+[node name="Pausa" parent="." instance=ExtResource("3_pausa")]
+
+[node name="ResultadoFiltro" type="CanvasLayer" parent="."]
+script = ExtResource("8_resultado")
