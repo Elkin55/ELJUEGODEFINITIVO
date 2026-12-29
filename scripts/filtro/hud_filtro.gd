@@ -3,8 +3,6 @@ extends CanvasLayer
 ## HUD del modo Filtro: recoge datos del gestor y se los pasa al lienzo.
 ## Todo lo visual esta en hud_filtro_lienzo.gd.
 
-const EN_COLA := 5
-
 @onready var lienzo: Control = $Lienzo
 
 var gestor: GestorFiltro
@@ -27,6 +25,9 @@ func _ready() -> void:
 	gestor.paquete_escapado.connect(_on_escapado)
 	gestor.bloqueo_iniciado.connect(_on_bloqueo)
 	gestor.firewall_caido.connect(_on_caido)
+	gestor.guia_cambiada.connect(_on_guia)
+	gestor.practica_fallada.connect(_on_practica_fallada)
+	gestor.practica_terminada.connect(_on_practica_terminada)
 	Creditos.cambiaron.connect(_on_creditos)
 	_on_creditos(Creditos.total, 0)
 	_on_integridad(gestor.integridad, gestor.integridad_maxima)
@@ -41,23 +42,9 @@ func _process(paso: float) -> void:
 	if gestor == null or not is_instance_valid(gestor):
 		return
 	lienzo.precision = gestor.precision()
-	lienzo.cola = _leer_cola()
+	lienzo.practica = gestor.en_practica
+	lienzo.paso = gestor.paso_practica
 	lienzo.actual = _leer_actual()
-
-
-func _leer_cola() -> Array[Dictionary]:
-	var salida: Array[Dictionary] = []
-	var en_puesto := gestor.en_puesto()
-	var lista := gestor.cola_visible()
-	for i in range(mini(lista.size(), EN_COLA)):
-		var p: PaqueteFiltro = lista[i]
-		salida.append({
-			"corta": "%s:%d" % [p.origen, p.puerto],
-			"avance": clampf(inverse_lerp(gestor.inicio_cinta.z, gestor.limite_z,
-				p.global_position.z), 0.0, 1.0),
-			"en_puesto": p == en_puesto,
-		})
-	return salida
 
 
 func _leer_actual() -> Dictionary:
@@ -65,8 +52,11 @@ func _leer_actual() -> Dictionary:
 	if p == null:
 		return {}
 	return {
-		"origen": p.origen, "puerto": p.puerto,
-		"carga": p.carga, "tamano": p.tamano,
+		"tipo": p.nombre_tipo(), "carga": p.carga,
+		"interno": p.es_interno(), "origen": p.origen,
+		"admin": p.es_admin(), "puerto": p.puerto,
+		"avance": clampf(inverse_lerp(gestor.z_activacion, gestor.limite_z,
+			p.global_position.z), 0.0, 1.0),
 	}
 
 
@@ -82,7 +72,8 @@ func _on_integridad(actual: int, maxima: int) -> void:
 func _on_nivel(n: int, v: float) -> void:
 	lienzo.nivel = n
 	lienzo.velocidad = v
-	_mensaje("NIVEL %d" % n, Estilo.CIAN, 1.6)
+	if not gestor.en_practica:
+		_mensaje("NIVEL %d" % n, Estilo.CIAN, 1.6)
 
 
 func _on_veredicto(correcto: bool, destino: int, p: PaqueteFiltro) -> void:
@@ -94,7 +85,22 @@ func _on_veredicto(correcto: bool, destino: int, p: PaqueteFiltro) -> void:
 		# destinos, "has fallado" no ensena nada; el nombre del destino
 		# correcto es lo unico que deja aprender la regla.
 		var bueno: String = PaqueteFiltro.NOMBRE_DESTINO[p.destino_correcto()]
-		_mensaje("ERA %s" % bueno, Estilo.ROJO, 1.3)
+		_mensaje("ERA %s" % bueno, Estilo.ROJO, 2.4, p.motivo())
+
+
+func _on_guia(destino: int) -> void:
+	lienzo.guia = destino
+	if destino >= 0:
+		_mensaje("PULSA LA FLECHA: %s" % PaqueteFiltro.NOMBRE_DESTINO[destino],
+			PaqueteFiltro.COLOR_DESTINO[destino], 60.0, PaqueteFiltro.MOTIVOS[destino])
+
+
+func _on_practica_fallada(p: PaqueteFiltro) -> void:
+	_on_guia(p.destino_correcto())
+
+
+func _on_practica_terminada() -> void:
+	lienzo.guia = -1
 
 
 func _on_escapado(_p: PaqueteFiltro) -> void:
@@ -111,8 +117,9 @@ func _on_caido() -> void:
 	set_process_input(true)
 
 
-func _mensaje(texto: String, color: Color, segundos: float) -> void:
+func _mensaje(texto: String, color: Color, segundos: float, detalle := "") -> void:
 	lienzo.aviso = texto
+	lienzo.detalle = detalle
 	lienzo.color_aviso = color
 	aviso_restante = segundos
 

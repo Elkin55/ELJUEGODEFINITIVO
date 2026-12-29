@@ -13,8 +13,8 @@ extends Camera3D
 ## acabar mirando a una pared mientras la cinta sigue trayendo paquetes,
 ## y perder por no estar mirando no es una derrota que ensene nada.
 
-@export var giro_maximo := 11.0      ## grados a cada lado
-@export var cabeceo_maximo := 7.0    ## grados arriba y abajo
+@export var giro_maximo := 8.0      ## grados a cada lado
+@export var cabeceo_maximo := 3.0    ## grados arriba y abajo
 @export var suavizado := 6.0
 
 var _base: Vector3

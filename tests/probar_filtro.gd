@@ -1,9 +1,9 @@
 extends SceneTree
 
 ## Prueba del modo Filtro sobre la escena real, con pulsaciones de flecha
-## reales. Uso: godot --headless --path . --script res://tests/probar_filtro.gd
+## reales. Uso: godot --headless --fixed-fps 60 --path . --script res://tests/probar_filtro.gd
 ## Comprueba: la regla, las cuatro salidas, el bloqueo por error, el
-## escape, la subida de nivel, la pantalla de resultado y el reintento.
+## practica guiada, las manos, el escape, la subida de nivel, la pantalla de resultado y el reintento.
 
 const TECLAS := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
 
@@ -65,6 +65,40 @@ func _correr() -> void:
 			suelto.free()
 	_ver(bien, "400 cabeceras sorteadas: la regla coincide con su caso")
 
+	# Todo archivo que pueda salir tiene nombre e icono.
+	var con_icono := true
+	for carga in ["exe", "scr", "dll", "bat", "cert", "key", "pem", "json", "html",
+			"css", "png", "sql", "txt"]:
+		var suelto: Node = g.escena_paquete.instantiate()
+		suelto.carga = carga
+		con_icono = con_icono and suelto._malla_icono() != null
+		suelto.free()
+	_ver(con_icono, "los 13 tipos de archivo tienen icono")
+
+	# Practica guiada: fallar no cuesta y cuatro aciertos la terminan.
+	_ver(g.en_practica, "la primera partida empieza con la practica")
+	var primero := await _esperar_paquete(g)
+	await _pulsar(KEY_UP)
+	_ver(not primero.resuelto and g.integridad == g.integridad_maxima and g.errores == 0,
+		"fallar en la practica no cuesta nada")
+	for tecla in [KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP]:
+		await _esperar_paquete(g)
+		await _pulsar(tecla)
+	_ver(not g.en_practica and g.aciertos == 0, "cuatro aciertos terminan la practica")
+
+	# La yema del dedo llega de verdad a cada boton.
+	var manos: Node = current_scene.get_node("Manos")
+	for destino in range(4):
+		manos.pulsar(destino)
+		var cerca := INF
+		var lado: String = manos.LADO[destino]
+		for i in range(40):
+			await process_frame
+			var e: Skeleton3D = manos.esqueleto
+			var punta := e.global_transform * e.get_bone_global_pose(e.find_bone("f_index.03." + lado))
+			cerca = minf(cerca, punta.origin.distance_to(manos.botones[destino].global_position))
+		_ver(cerca < 0.09, "la mano toca el boton %d (a %.3f m)" % [destino, cerca])
+
 	# Las cuatro salidas con la tecla de verdad.
 	for destino in range(4):
 		var p := await _esperar_paquete(g)
@@ -124,7 +158,8 @@ func _correr() -> void:
 			break
 	var nuevo: Node = get_first_node_in_group("gestor_filtro")
 	_ver(nuevo != null and nuevo.get_instance_id() != viejo and not paused
-		and nuevo.integridad == nuevo.integridad_maxima, "R reinicia el intento limpio")
+		and nuevo.integridad == nuevo.integridad_maxima and not nuevo.en_practica,
+		"R reinicia el intento limpio y sin repetir la practica")
 
 	print("RESULTADO: %d/%d" % [total - fallos, total])
 	quit(1 if fallos > 0 else 0)

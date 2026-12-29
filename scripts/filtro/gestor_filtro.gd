@@ -38,6 +38,12 @@ signal bloqueo_iniciado(segundos: float)
 signal integridad_cambiada(actual: int, maxima: int)
 signal nivel_cambiado(nivel: int, velocidad: float)
 signal firewall_caido
+## Se pulsa una flecha, haya o no paquete. Lo escuchan las manos.
+signal boton_pulsado(destino: int)
+## Practica: destino es la salida que hay que pulsar, o -1 si no hay nadie.
+signal guia_cambiada(destino: int)
+signal practica_fallada(paquete: PaqueteFiltro)
+signal practica_terminada
 
 ## Proporcion de cada caso. Indexado por el orden del enum Caso de
 ## PaqueteFiltro:
@@ -52,6 +58,13 @@ signal firewall_caido
 ## asi la amenaza interrumpe un ritmo en vez de ser el ritmo.
 const PESOS := [3, 2, 2, 2, 2, 3, 3, 1]
 
+## Nivel 1 sin casos trampa: nada de admin desde dentro ni de paquetes que
+## cumplan dos reglas. Primero se aprende la regla y luego la excepcion.
+const PESOS_NIVEL_1 := [2, 2, 0, 2, 1, 2, 3, 0]
+
+## Practica guiada: un caso claro por salida, en el orden de la regla.
+const CASOS_PRACTICA := [6, 5, 3, 0]
+
 ## Que flecha manda a que salida. Mismo orden que el enum Destino.
 const MANDOS := ["ui_left", "ui_up", "ui_right", "ui_down"]
 
@@ -60,19 +73,21 @@ const SONIDO := preload("res://scripts/audio/sonido_juego.gd")
 @export_group("Cinta")
 @export var escena_paquete: PackedScene
 ## La cinta corre hacia la cabina, o sea en +Z: nace al fondo y avanza.
-@export var inicio_cinta := Vector3(0.0, 1.35, -10.6)
+@export var inicio_cinta := Vector3(0.0, 1.23, -11.3)
 ## Pasado esto el paquete se ha colado dentro de la cabina.
-@export var limite_z := -1.30
+@export var limite_z := -2.62
 ## Desde aqui el paquete admite veredicto. Antes solo se ve venir: eso es
 ## lo que da tiempo a leer la cabecera.
-@export var z_activacion := -4.50
-@export var velocidad_inicial := 2.0
-@export var velocidad_maxima := 5.5
-@export var incremento_velocidad := 0.3
-@export var intervalo_inicial := 2.2
-@export var intervalo_minimo := 0.75
-@export var reduccion_intervalo := 0.12
+@export var z_activacion := -8.0
+@export var velocidad_inicial := 1.4
+@export var velocidad_maxima := 4.2
+@export var incremento_velocidad := 0.22
+@export var intervalo_inicial := 3.0
+@export var intervalo_minimo := 0.95
+@export var reduccion_intervalo := 0.2
 @export var max_en_cinta := 6
+## Cuatro paquetes guiados antes de empezar. No dan ni quitan nada.
+@export var con_practica := true
 
 @export_group("Dificultad y marcador")
 @export var paquetes_por_nivel := 6
@@ -84,8 +99,8 @@ const SONIDO := preload("res://scripts/audio/sonido_juego.gd")
 @export var dano_error := 12
 @export var dano_escape := 6
 
-var velocidad_actual := 2.0
-var intervalo_actual := 2.2
+var velocidad_actual := 1.4
+var intervalo_actual := 3.0
 var nivel := 1
 var aciertos := 0
 var errores := 0
@@ -94,6 +109,11 @@ var racha := 0
 var integridad := 100
 var bloqueo := 0.0
 var finalizado := false
+var en_practica := false
+var paso_practica := 0
+
+## Solo la primera vez que se entra: al reintentar ya se sabe jugar.
+static var practica_hecha := false
 
 var _cola: Array[PaqueteFiltro] = []
 var _reloj_spawn := 0.8
@@ -106,6 +126,7 @@ func _ready() -> void:
 	# escena. Aqui no hay personaje, asi que lo arranca el gestor. Usa el
 	# del modo sala porque es la misma sala de servidores.
 	SONIDO.iniciar(self, "sala")
+	en_practica = con_practica and not practica_hecha
 	velocidad_actual = velocidad_inicial
 	intervalo_actual = intervalo_inicial
 	integridad = integridad_maxima
@@ -120,9 +141,14 @@ func _process(delta: float) -> void:
 		bloqueo = maxf(0.0, bloqueo - delta)
 	_limpiar()
 	_reloj_spawn -= delta
-	if _reloj_spawn <= 0.0 and _cola.size() < max_en_cinta:
+	var tope := 1 if en_practica else max_en_cinta
+	if _reloj_spawn <= 0.0 and _cola.size() < tope:
 		_reloj_spawn = intervalo_actual
 		_generar()
+	if en_practica:
+		_guiar()
+		if Input.is_action_just_pressed("ui_accept"):
+			terminar_practica()
 	_leer_mando()
 
 
@@ -137,18 +163,23 @@ func _generar() -> void:
 		return
 	add_child(p)
 	p.global_position = inicio_cinta
-	p.componer(_sortear_caso(), velocidad_actual, limite_z)
+	if en_practica:
+		p.espera = true
+		p.componer(CASOS_PRACTICA[paso_practica], velocidad_maxima, limite_z)
+	else:
+		p.componer(_sortear_caso(), velocidad_actual, limite_z)
 	p.escapo.connect(_on_escapo)
 	_cola.append(p)
 
 
 func _sortear_caso() -> int:
+	var pesos := PESOS_NIVEL_1 if nivel == 1 else PESOS
 	var total := 0
-	for peso: int in PESOS:
+	for peso: int in pesos:
 		total += peso
 	var tirada := randi_range(1, total)
-	for caso in range(PESOS.size()):
-		tirada -= int(PESOS[caso])
+	for caso in range(pesos.size()):
+		tirada -= int(pesos[caso])
 		if tirada <= 0:
 			return caso
 	return 0
@@ -185,6 +216,52 @@ func cola_visible() -> Array[PaqueteFiltro]:
 	return salida
 
 
+# --------------------------------------------------------------- practica
+var _guia := -1
+
+
+func _guiar() -> void:
+	var p := en_puesto()
+	var nueva := p.destino_correcto() if p != null else -1
+	if nueva != _guia:
+		_guia = nueva
+		guia_cambiada.emit(nueva)
+
+
+func terminar_practica() -> void:
+	## Al acabar los cuatro pasos o al saltarla con ENTER.
+	if not en_practica:
+		return
+	en_practica = false
+	practica_hecha = true
+	for p in _cola:
+		if is_instance_valid(p) and not p.resuelto:
+			p.resuelto = true
+			p.queue_free()
+	_cola.clear()
+	_guia = -1
+	guia_cambiada.emit(-1)
+	_reloj_spawn = 1.2
+	practica_terminada.emit()
+	nivel_cambiado.emit(nivel, velocidad_actual)
+
+
+func _juzgar_practica(p: PaqueteFiltro, destino: int) -> void:
+	## Fallar aqui no cuesta nada: el paquete sigue esperando.
+	if destino != p.destino_correcto():
+		SONIDO.emitir(self, "error", 0.95)
+		practica_fallada.emit(p)
+		return
+	p.resolver(destino, true)
+	_cola.erase(p)
+	SONIDO.emitir(self, "confirmar")
+	veredicto_resuelto.emit(true, destino, p)
+	paso_practica += 1
+	_reloj_spawn = 0.7
+	if paso_practica >= CASOS_PRACTICA.size():
+		terminar_practica()
+
+
 # --------------------------------------------------------------- decision
 func _leer_mando() -> void:
 	if bloqueo > 0.0:
@@ -196,6 +273,7 @@ func _leer_mando() -> void:
 			break
 	if destino < 0:
 		return
+	boton_pulsado.emit(destino)
 	var p := en_puesto()
 	if p == null:
 		return          # pulsar en vacio no hace nada ni castiga
@@ -203,6 +281,9 @@ func _leer_mando() -> void:
 
 
 func juzgar(p: PaqueteFiltro, destino: int) -> void:
+	if en_practica:
+		_juzgar_practica(p, destino)
+		return
 	var correcto := destino == p.destino_correcto()
 	p.resolver(destino, correcto)
 	_cola.erase(p)

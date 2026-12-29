@@ -4,31 +4,25 @@ extends Control
 ## juego (ver estilo.gd): marcas de corte, versalitas muy espaciadas,
 ## tajadas inclinadas y el color reservado al estado.
 ##
-## La pieza que manda es el bloque EN DECISION del centro. Las etiquetas
-## 3D de los paquetes sirven para ver lo que viene, pero son pequenas y
-## estan lejos; la lectura con la que se decide tiene que estar grande y
-## siempre en el mismo sitio, porque el jugador no puede permitirse
-## buscarla con los ojos mientras la cinta avanza.
+## La pieza que manda es la ficha de arriba: que es el paquete, de donde
+## viene y a que puerto va, con palabras y no solo con siglas. Va arriba y
+## no abajo porque abajo estan la consola y las manos del operador, y
+## porque asi queda en la misma linea de mirada que la cinta.
 ##
 ## Reparto de la pantalla:
 ##
 ##   arriba izquierda   creditos
-##   arriba centro      cola de la cinta
+##   arriba centro      ficha del paquete y su tiempo
 ##   arriba derecha     nivel, velocidad y precision
+##   bajo la ficha      aviso del ultimo veredicto y su motivo
 ##   abajo izquierda    integridad del firewall
-##   abajo centro       EN DECISION y las dos teclas
-##   abajo derecha      recordatorio de la regla
-##   centro             aviso del ultimo veredicto
+##   abajo derecha      la regla, en orden
 
 const MARGEN := 42.0
 const ANCHO_VIDA := 280.0
 const ALTO_VIDA := 20.0
 const VIDA_POR_TROZO := 10
-## Cabe la peor cabecera: una IP de quince cifras y un puerto de cuatro.
-const ANCHO_FICHA := 222.0
-const ALTO_FICHA := 40.0
-const HUECO_FICHA := 9.0
-const EN_COLA := 5
+const TENUE_CLARO := Color(0.64, 0.70, 0.78)
 
 var creditos := 0
 var nivel := 1
@@ -40,11 +34,14 @@ var mostrada := 1.0
 var rastro := 1.0
 var latido := 0.0
 
-var cola: Array[Dictionary] = []
 var actual: Dictionary = {}
 var bloqueo := 0.0
 var bloqueo_total := 0.25
 var aviso := ""
+var detalle := ""
+var guia := -1
+var practica := false
+var paso := 0
 var color_aviso := Color.WHITE
 var caido := false
 var pulso := 0.0
@@ -92,7 +89,6 @@ func _draw() -> void:
 	Estilo.velo(self, size.x, size.y, size.y - 320.0, 0.58)
 	_encuadre()
 	_creditos()
-	_cola()
 	_nivel()
 	_integridad()
 	_decision()
@@ -113,50 +109,36 @@ func _encuadre() -> void:
 		draw_line(o, o + Vector2(0, e[2] * brazo), Estilo.APAGADO * Color(1, 1, 1, 0.5), 2.0)
 
 
+func _placa(caja: Rect2) -> void:
+	## Fondo oscuro para los datos de las esquinas: la sala es clara y sin
+	## el las letras pequenas se pierden contra la pared.
+	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.72), 12.0)
+
+
 func _creditos() -> void:
 	var x := MARGEN + 2
-	Estilo.texto(self, Vector2(x, MARGEN + 6), "CREDITOS", 12, Estilo.APAGADO, fina)
+	_placa(Rect2(x - 16, MARGEN - 2, 160, 66))
+	Estilo.texto(self, Vector2(x, MARGEN + 6), "CREDITOS", 12, TENUE_CLARO, fina)
 	Estilo.texto(self, Vector2(x, MARGEN + 22), "%04d" % creditos, 26, Estilo.CIAN, fuerte)
-
-
-func _cola() -> void:
-	var total: int = mini(cola.size(), EN_COLA)
-	Estilo.centrado(self, Vector2(0, MARGEN - 2), size.x, "ENTRANDO POR LA CINTA",
-		12, Estilo.APAGADO, fina)
-	if total == 0:
-		return
-	var ancho_total: float = total * ANCHO_FICHA + maxf(0.0, float(total - 1)) * HUECO_FICHA
-	var x0: float = (size.x - ancho_total) * 0.5
-	var y := MARGEN + 18.0
-	for i in range(total):
-		var p: Dictionary = cola[i]
-		var avance := float(p.get("avance", 0.0))
-		var en_puesto := bool(p.get("en_puesto", false))
-		var caja := Rect2(Vector2(x0 + i * (ANCHO_FICHA + HUECO_FICHA), y),
-			Vector2(ANCHO_FICHA, ALTO_FICHA))
-		# El que ya esta en el puesto va en hueso; los que aun vienen,
-		# apagados. El color NO dice si es malicioso: eso lo decide el
-		# jugador leyendo, que es de lo que va el modo.
-		var tinta: Color = Estilo.HUESO if en_puesto else Estilo.APAGADO
-		Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.8), 11.0)
-		_contorno(caja, tinta * Color(1, 1, 1, 0.75 if en_puesto else 0.35), 11.0, 1.0)
-		Estilo.texto(self, caja.position + Vector2(18, 7),
-			String(p.get("corta", "")), 13, tinta, media)
-		var pista := Rect2(caja.position + Vector2(13, ALTO_FICHA - 10.0),
-			Vector2(ANCHO_FICHA - 26.0, 3.0))
-		Estilo.tajada(self, pista, 1.0, Estilo.TENUE * Color(1, 1, 1, 0.5), 2.0)
-		Estilo.tajada(self, pista, clampf(avance, 0.0, 1.0),
-			Estilo.ROJO if avance >= 0.8 else Estilo.APAGADO, 2.0)
 
 
 func _nivel() -> void:
 	var der := size.x - MARGEN - 2
+	_placa(Rect2(der - 200, MARGEN - 2, 206, 106))
+	if practica:
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "PRACTICA", 12,
+			TENUE_CLARO, fina)
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, "%d / 4" % mini(paso + 1, 4),
+			26, Estilo.HUESO, fuerte)
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 62), 300, "ENTER  SALTAR", 13,
+			TENUE_CLARO, media)
+		return
 	Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "NIVEL", 12,
-		Estilo.APAGADO, fina)
+		TENUE_CLARO, fina)
 	Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, "%02d" % nivel, 26,
 		Estilo.HUESO, fuerte)
 	Estilo.derecha(self, Vector2(der - 300, MARGEN + 58), 300,
-		"CINTA  %.1f M/S" % velocidad, 13, Estilo.APAGADO, fina)
+		"CINTA  %.1f M/S" % velocidad, 13, TENUE_CLARO, fina)
 	var color := Estilo.CIAN
 	if precision < 0.75:
 		color = Estilo.ROJO
@@ -169,8 +151,9 @@ func _nivel() -> void:
 func _integridad() -> void:
 	var x := MARGEN + 2
 	var y := size.y - MARGEN - 48.0
+	_placa(Rect2(x - 16, y - 36, ANCHO_VIDA + 128, 70))
 	Estilo.texto(self, Vector2(x, y - 27), "INTEGRIDAD DEL FIREWALL", 12,
-		Estilo.APAGADO, fina)
+		TENUE_CLARO, fina)
 	var color := Estilo.CIAN
 	if mostrada <= 0.28:
 		color = Estilo.ROJO.lerp(Color(1, 1, 1), 0.18 + 0.18 * sin(latido))
@@ -194,72 +177,54 @@ func _integridad() -> void:
 
 
 func _decision() -> void:
-	## El bloque grande: la cabecera del paquete que toca juzgar, partida
-	## en campos con su etiqueta. Partida y no en una linea corrida
-	## porque la regla se decide mirando DOS campos, y hay que poder
-	## saltar de uno a otro sin releer.
-	var ancho := 720.0
-	var alto := 136.0
+	## Tres casillas, una por pregunta de la regla. Cada una responde en
+	## palabras y deja el dato tecnico debajo, en pequeno: quien no sepa
+	## que es el puerto 3389 lee ADMIN y ya puede decidir.
+	var ancho := 860.0
+	var alto := 104.0
 	var x: float = (size.x - ancho) * 0.5
-	var y := size.y - MARGEN - 180.0
+	var y := 14.0
 	var caja := Rect2(Vector2(x, y), Vector2(ancho, alto))
-
+	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.88), 20.0)
 	if actual.is_empty():
-		Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.6), 20.0)
 		_contorno(caja, Estilo.TENUE, 20.0, 1.0)
-		Estilo.centrado(self, Vector2(x, y + 48), ancho, "SIN PAQUETE EN EL PUESTO",
+		Estilo.centrado(self, Vector2(x, y + 38), ancho, "ESPERANDO PAQUETE",
 			18, Estilo.APAGADO, media)
-		Estilo.centrado(self, Vector2(x, y + 76), ancho,
-			"ESPERA AL SIGUIENTE", 13, Estilo.TENUE, fina)
 		return
 
-	var acento := Estilo.CIAN if bloqueo <= 0.0 else Estilo.ROJO
-	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.86), 20.0)
+	var acento := Estilo.HUESO if bloqueo <= 0.0 else Estilo.ROJO
 	_contorno(caja, acento, 20.0, 2.0)
-	Estilo.tajada(self, Rect2(x, y, 7.0, alto), 1.0, acento, 20.0)
-	Estilo.texto(self, Vector2(x + 34, y + 8), "EN DECISION", 11, Estilo.APAGADO, fina)
-
-	# Tres campos con su etiqueta encima. Los anchos NO son iguales: una
-	# IP ocupa el triple que un numero de puerto, y repartiendo a tercios
-	# el origen se comia al puerto.
+	var interno := bool(actual["interno"])
+	var admin := bool(actual["admin"])
 	var campos := [
-		[34.0, 268.0, "ORIGEN", String(actual.get("origen", ""))],
-		[318.0, 104.0, "PUERTO", str(actual.get("puerto", 0))],
-		[438.0, 256.0, "CARGA", "%s  %d KB" % [
-			String(actual.get("carga", "")).to_upper(), int(actual.get("tamano", 0))]],
+		[44.0, 280.0, "QUE ES", String(actual["tipo"]), "archivo .%s" % actual["carga"]],
+		[344.0, 236.0, "DE DONDE VIENE", "DE DENTRO" if interno else "DE FUERA",
+			String(actual["origen"])],
+		[610.0, 220.0, "A QUE PUERTO", "ADMIN" if admin else "NORMAL",
+			"puerto %d" % int(actual["puerto"])],
 	]
 	for campo in campos:
 		var cx: float = x + float(campo[0])
-		Estilo.texto(self, Vector2(cx, y + 30), String(campo[2]), 11, Estilo.TENUE, fina)
-		# Por ancho, para que una IP larga no se salga de su columna.
-		draw_string(fuerte, Vector2(cx, y + 46 + fuerte.get_ascent(22)),
-			String(campo[3]), HORIZONTAL_ALIGNMENT_LEFT, float(campo[1]), 22,
-			Estilo.HUESO)
+		var tope: float = campo[1]
+		Estilo.texto(self, Vector2(cx, y + 9), String(campo[2]), 12, TENUE_CLARO, media)
+		draw_string(fuerte, Vector2(cx, y + 26 + fuerte.get_ascent(27)),
+			String(campo[3]), HORIZONTAL_ALIGNMENT_LEFT, tope, 27, Estilo.HUESO)
+		draw_string(media, Vector2(cx, y + 66 + media.get_ascent(14)),
+			String(campo[4]), HORIZONTAL_ALIGNMENT_LEFT, tope, 14,
+			Estilo.HUESO * Color(1, 1, 1, 0.62))
+	for corte in [326.0, 592.0]:
+		draw_line(Vector2(x + corte, y + 14), Vector2(x + corte - 10, y + 84),
+			Estilo.TENUE, 1.0)
 
-	# Las cuatro salidas, en el mismo orden fisico que las flechas del
-	# teclado y cada una del color de su rampa en el escenario. Lo que se
-	# acaba memorizando es el color y la direccion, no el texto.
-	var salidas := [
-		[Vector2(-1, 0), "CUARENTENA"],
-		[Vector2(0, -1), "RED INTERNA"],
-		[Vector2(1, 0), "CIFRADO"],
-		[Vector2(0, 1), "INCINERAR"],
-	]
-	var paso := (ancho - 48.0) / 4.0
-	for i in range(salidas.size()):
-		var cx: float = x + 34.0 + paso * i
-		var col: Color = PaqueteFiltro.COLOR_DESTINO[i]
-		if bloqueo > 0.0:
-			col = col.darkened(0.55)
-		_flecha(Vector2(cx + 10, y + 100), salidas[i][0] as Vector2, 9.0, col)
-		Estilo.texto(self, Vector2(cx + 26, y + 90), String(salidas[i][1]), 12, col, media)
-
+	# El tiempo que queda, pegado a la ficha: se vacia hasta que se escapa.
+	var pista := Rect2(x, y + alto, ancho, 6.0)
+	Estilo.tajada(self, pista, 1.0, Estilo.NEGRO, 2.0)
 	if bloqueo > 0.0:
-		# El castigo se ve: una barra que se vacia sobre el bloque.
-		var parte := clampf(bloqueo / bloqueo_total, 0.0, 1.0)
-		Estilo.tajada(self, Rect2(x, y + alto, ancho, 5.0), parte, Estilo.ROJO, 10.0)
-		Estilo.centrado(self, Vector2(x, y + alto + 8), ancho, "PUESTO BLOQUEADO", 12,
-			Estilo.ROJO, fina)
+		Estilo.tajada(self, pista, clampf(bloqueo / bloqueo_total, 0.0, 1.0), Estilo.ROJO, 2.0)
+	elif not practica:
+		var queda := 1.0 - float(actual["avance"])
+		var tinte := Estilo.HUESO if queda > 0.45 else Estilo.AMBAR
+		Estilo.tajada(self, pista, queda, Estilo.ROJO if queda < 0.2 else tinte, 2.0)
 
 
 func _flecha(centro: Vector2, direccion: Vector2, tam: float, color: Color) -> void:
@@ -274,30 +239,42 @@ func _flecha(centro: Vector2, direccion: Vector2, tam: float, color: Color) -> v
 
 
 func _regla() -> void:
-	var der := size.x - MARGEN - 2
-	# La regla, en el mismo orden de prioridad en que la aplica el codigo.
-	# Una clausula por linea: en una sola linea se metia debajo del bloque
-	# de decision y se recortaba, y ademas asi el orden se lee de arriba
-	# abajo. Cada una lleva el color de su salida.
+	# La regla, en el mismo orden de prioridad en que la aplica el codigo y
+	# con las mismas palabras que la ficha. Una clausula por linea.
 	var lineas := [
-		["1  EJECUTABLE: INCINERAR", PaqueteFiltro.Destino.INCINERADOR],
-		["2  ADMIN DE FUERA: CUARENTENA", PaqueteFiltro.Destino.CUARENTENA],
-		["3  CERT, KEY O PEM: CIFRADO", PaqueteFiltro.Destino.CIFRADO],
-		["4  LO DEMAS: RED INTERNA", PaqueteFiltro.Destino.RED],
+		["1  PROGRAMA", PaqueteFiltro.Destino.INCINERADOR, Vector2.DOWN],
+		["2  DE FUERA + ADMIN", PaqueteFiltro.Destino.CUARENTENA, Vector2.LEFT],
+		["3  LLAVE O CERTIFICADO", PaqueteFiltro.Destino.CIFRADO, Vector2.RIGHT],
+		["4  TODO LO DEMAS", PaqueteFiltro.Destino.RED, Vector2.UP],
 	]
-	var y := size.y - MARGEN - 136.0
+	var ancho := 300.0
+	var x := size.x - MARGEN - ancho
+	var y := size.y - MARGEN - 142.0
+	Estilo.tajada(self, Rect2(x - 14, y - 12, ancho + 14, 154), 1.0,
+		Estilo.NEGRO * Color(1, 1, 1, 0.80), 12.0)
 	for i in range(lineas.size()):
-		var color: Color = PaqueteFiltro.COLOR_DESTINO[int(lineas[i][1])]
-		Estilo.derecha(self, Vector2(der - 360, y + i * 23.0), 360,
-			String(lineas[i][0]), 13, color, media)
-	Estilo.derecha(self, Vector2(der - 360, size.y - MARGEN - 30), 360,
-		"PUERTOS DE ADMIN: 22, 445, 3389", 12, Estilo.APAGADO, media)
+		var destino := int(lineas[i][1])
+		var color: Color = PaqueteFiltro.COLOR_DESTINO[destino]
+		var fila := y + i * 34.0
+		if guia == destino:
+			Estilo.tajada(self, Rect2(x - 6, fila - 3, ancho - 4, 30), 1.0,
+				color * Color(1, 1, 1, 0.22 + 0.14 * sin(pulso * 7.0)), 6.0)
+		Estilo.texto(self, Vector2(x + 8, fila + 2), String(lineas[i][0]), 15,
+			Estilo.HUESO, media)
+		_flecha(Vector2(x + ancho - 30, fila + 12), lineas[i][2] as Vector2, 11.0, color)
 
 
 func _aviso() -> void:
 	if aviso == "":
 		return
-	Estilo.centrado(self, Vector2(0, MARGEN + 86.0), size.x, aviso, 24, color_aviso, fuerte)
+	var y := 134.0
+	# Con fondo siempre: detras esta el rotulo de la red interna.
+	var placa := Vector2(640, 64) if detalle != "" else Vector2(360, 38)
+	Estilo.tajada(self, Rect2(Vector2((size.x - placa.x) * 0.5, y - 4), placa), 1.0,
+		Estilo.NEGRO * Color(1, 1, 1, 0.88), 14.0)
+	if detalle != "":
+		Estilo.centrado(self, Vector2(0, y + 33), size.x, detalle, 15, Estilo.HUESO, media)
+	Estilo.centrado(self, Vector2(0, y), size.x, aviso, 24, color_aviso, fuerte)
 
 
 func _caido() -> void:
