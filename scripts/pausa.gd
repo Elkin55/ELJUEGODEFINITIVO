@@ -11,12 +11,9 @@ extends CanvasLayer
 const MENU := "res://escenas/MenuInicio.tscn"
 
 const OPCIONES := [
-	{"texto": "REANUDAR", "nota": "volver a la partida",
-		"color": Color(0.0, 0.94, 0.82)},
-	{"texto": "AJUSTES", "nota": "raton, camara y sonido",
-		"color": Color(1.0, 0.70, 0.13)},
-	{"texto": "SALIR AL MENU", "nota": "regresar al puesto de control",
-		"color": Color(1.0, 0.18, 0.53)},
+	{"texto": "Reanudar", "nota": "Vuelve a la partida"},
+	{"texto": "Ajustes", "nota": "Ratón, cámara y sonido"},
+	{"texto": "Salir al menú", "nota": "Se pierde la partida en curso"},
 ]
 
 @onready var caja: Control = $Caja
@@ -25,6 +22,9 @@ const OPCIONES := [
 
 var pausado := false
 var elegido := 0
+## La zona 01 juega con el cursor suelto: al reanudar se devuelve el modo
+## que habia, no siempre el capturado.
+var raton_antes := Input.MOUSE_MODE_CAPTURED
 
 
 func _ready() -> void:
@@ -112,6 +112,7 @@ func _mostrar_hud(visible_ahora: bool) -> void:
 
 func _pausar() -> void:
 	pausado = true
+	raton_antes = Input.mouse_mode
 	get_tree().paused = true
 	caja.visible = true
 	_mostrar_hud(false)
@@ -125,7 +126,7 @@ func _reanudar() -> void:
 	get_tree().paused = false
 	caja.visible = false
 	_mostrar_hud(true)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = raton_antes
 
 
 func _salir() -> void:

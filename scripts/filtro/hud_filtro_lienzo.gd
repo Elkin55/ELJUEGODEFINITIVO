@@ -1,42 +1,37 @@
 extends Control
 
-## HUD del modo Filtro, con el mismo lenguaje dibujado que el resto del
-## juego (ver estilo.gd): marcas de corte, versalitas muy espaciadas,
-## tajadas inclinadas y el color reservado al estado.
+## HUD de la zona 01.
 ##
-## La pieza que manda es la ficha de arriba: que es el paquete, de donde
-## viene y a que puerto va, con palabras y no solo con siglas. Va arriba y
-## no abajo porque abajo estan la consola y las manos del operador, y
-## porque asi queda en la misma linea de mirada que la cinta.
+## Lo que no ayuda a decidir no esta: solo quedan la ficha del archivo, su
+## tiempo, la regla y lo que se esta jugando el operador (integridad,
+## nivel y precision). Cada bloque tiene su panel solido porque la sala es
+## clara, y nunca se mueve de sitio, para que la mirada sepa donde ir.
 ##
-## Reparto de la pantalla:
+## El color queda reservado a las cuatro salidas y al estado. Ninguna
+## salida se senala solo con color: siempre lleva su flecha o su nombre.
 ##
+##   arriba centro      ficha del archivo y su tiempo
+##   bajo la ficha      la voz del tutorial, o el ultimo veredicto
 ##   arriba izquierda   creditos
-##   arriba centro      ficha del paquete y su tiempo
-##   arriba derecha     nivel, velocidad y precision
-##   bajo la ficha      la voz del tutorial, o el ultimo veredicto y su motivo
+##   arriba derecha     nivel y precision
 ##   abajo izquierda    integridad del firewall
 ##   abajo derecha      la regla, en orden
 
-const MARGEN := 42.0
-const ANCHO_VIDA := 280.0
-const ALTO_VIDA := 20.0
+const MARGEN := 28.0
 const ANCHO_FICHA := 900.0
-const Y_BANDA := 130.0          ## debajo de la ficha: tutorial y avisos
+const Y_FICHA := 20.0
+const ALTO_FICHA := 104.0
+const Y_BANDA := 132.0          ## debajo de la ficha: tutorial y avisos
 ## Hacia donde apunta la flecha de cada salida, en el orden de Destino.
 const FLECHAS := [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]
-const VIDA_POR_TROZO := 10
-const TENUE_CLARO := Color(0.64, 0.70, 0.78)
 
 var creditos := 0
 var nivel := 1
-var velocidad := 2.0
 var precision := 1.0
 var integridad := 100
 var integridad_maxima := 100
 var mostrada := 1.0
 var rastro := 1.0
-var latido := 0.0
 
 var actual: Dictionary = {}
 var bloqueo := 0.0
@@ -63,9 +58,9 @@ var fina: FontVariation
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fuerte = Estilo.fuerte()
-	media = Estilo.media()
-	fina = Estilo.fina()
+	fuerte = Estilo.titular()
+	media = Estilo.etiqueta()
+	fina = Estilo.cuerpo()
 
 
 func _process(p: float) -> void:
@@ -73,8 +68,6 @@ func _process(p: float) -> void:
 	edad_tarjeta += p
 	if rastro > mostrada:
 		rastro = maxf(mostrada, rastro - p * 0.55)
-	if mostrada <= 0.28:
-		latido += p * 6.0
 	if bloqueo > 0.0:
 		bloqueo = maxf(0.0, bloqueo - p)
 	queue_redraw()
@@ -96,15 +89,13 @@ func bloquear(segundos: float) -> void:
 
 # ----------------------------------------------------------------- dibujo
 func _draw() -> void:
-	Estilo.velo(self, size.x, 0.0, 300.0, 0.52)
-	Estilo.velo(self, size.x, size.y, size.y - 320.0, 0.58)
-	_encuadre()
+	Estilo.velo(self, size.x, 0.0, 220.0, 0.35)
 	_nivel()
 	if not practica:
 		# En el tutorial no se gana ni se pierde: serian ruido.
 		_creditos()
 		_integridad()
-	_decision()
+	_ficha()
 	_regla()
 	_aviso()
 	_tarjeta()
@@ -112,158 +103,110 @@ func _draw() -> void:
 		_caido()
 
 
-func _encuadre() -> void:
-	var der := size.x - MARGEN
-	var aba := size.y - MARGEN
-	var brazo := 26.0
-	for e in [[Vector2(MARGEN, MARGEN), 1, 1], [Vector2(der, MARGEN), -1, 1],
-			[Vector2(MARGEN, aba), 1, -1], [Vector2(der, aba), -1, -1]]:
-		var o: Vector2 = e[0]
-		draw_line(o, o + Vector2(e[1] * brazo, 0), Estilo.APAGADO * Color(1, 1, 1, 0.5), 2.0)
-		draw_line(o, o + Vector2(0, e[2] * brazo), Estilo.APAGADO * Color(1, 1, 1, 0.5), 2.0)
-
-
-func _placa(caja: Rect2) -> void:
-	## Fondo oscuro para los datos de las esquinas: la sala es clara y sin
-	## el las letras pequenas se pierden contra la pared.
-	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.72), 12.0)
-
-
 func _creditos() -> void:
-	var x := MARGEN + 2
-	_placa(Rect2(x - 16, MARGEN - 2, 160, 66))
-	Estilo.texto(self, Vector2(x, MARGEN + 6), "CRÉDITOS", 15, TENUE_CLARO, fina)
-	Estilo.texto(self, Vector2(x, MARGEN + 22), "%04d" % creditos, 26, Estilo.CIAN, fuerte)
+	var numero := str(creditos)
+	var ancho := Estilo.ancho(numero, 34, fuerte) + Estilo.ancho("créditos", 19, fina) + 48.0
+	Estilo.panel(self, Rect2(MARGEN, Y_FICHA, ancho, 52))
+	Estilo.texto(self, Vector2(MARGEN + 18, Y_FICHA + 5), numero, 34, Estilo.TEXTO, fuerte)
+	Estilo.texto(self, Vector2(MARGEN + ancho - 18 - Estilo.ancho("créditos", 19, fina),
+		Y_FICHA + 16), "créditos", 19, Estilo.TEXTO_2, fina)
 
 
 func _nivel() -> void:
-	var der := size.x - MARGEN - 2
+	var ancho := 236.0
+	var x := size.x - MARGEN - ancho
 	if practica:
-		_placa(Rect2(der - 240, MARGEN - 2, 246, 92))
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "TUTORIAL", 16,
-			Estilo.HUESO, media)
+		Estilo.panel(self, Rect2(x, Y_FICHA, ancho, 104))
+		Estilo.texto(self, Vector2(x + 18, Y_FICHA + 8), "Tutorial", 28, Estilo.TEXTO, fuerte)
+		var trozo := (ancho - 36.0 - 4.0 * (pasos - 1)) / maxf(1.0, pasos)
 		for i in range(pasos):
-			var trozo := Rect2(der - 8 - (pasos - i) * 21.0, MARGEN + 34, 16, 8)
-			Estilo.tajada(self, trozo, 1.0, Estilo.CIAN if i <= paso else Estilo.TENUE, 3.0)
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 56), 300, "TAB  SALTAR", 15,
-			TENUE_CLARO, media)
+			Estilo.panel(self, Rect2(x + 18 + i * (trozo + 4), Y_FICHA + 48, trozo, 7),
+				Estilo.TEXTO if i <= paso else Estilo.LINEA, Color.TRANSPARENT, 0, 3)
+		Estilo.ayuda(self, Vector2(x + 18, Y_FICHA + 65), [[["TAB"], "Saltar"]])
 		return
-	_placa(Rect2(der - 230, MARGEN - 2, 236, 134 if nivel == 1 else 106))
-	if nivel == 1:
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 104), 300, "T  VER TUTORIAL", 15,
-			Estilo.HUESO, media)
-	Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "NIVEL", 15,
-		TENUE_CLARO, fina)
-	Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, "%02d" % nivel, 26,
-		Estilo.HUESO, fuerte)
-	Estilo.derecha(self, Vector2(der - 300, MARGEN + 58), 300,
-		"CINTA  %.1f M/S" % velocidad, 15, TENUE_CLARO, fina)
-	var color := Estilo.CIAN
+	Estilo.panel(self, Rect2(x, Y_FICHA, ancho, 128 if nivel == 1 else 86))
+	Estilo.texto(self, Vector2(x + 18, Y_FICHA + 6), "Nivel %d" % nivel, 34,
+		Estilo.TEXTO, fuerte)
+	var color := Estilo.TEXTO
 	if precision < 0.75:
-		color = Estilo.ROJO
+		color = Estilo.ROJO.lightened(0.3)
 	elif precision < 0.92:
 		color = Estilo.AMBAR
-	Estilo.derecha(self, Vector2(der - 300, MARGEN + 78), 300,
-		"PRECISIÓN  %d%%" % roundi(precision * 100.0), 15, color, media)
+	Estilo.texto(self, Vector2(x + 18, Y_FICHA + 50), "Precisión", 19, Estilo.TEXTO_2, fina)
+	Estilo.derecha(self, Vector2(x, Y_FICHA + 48), ancho - 18,
+		"%d %%" % roundi(precision * 100.0), 21, color, media)
+	if nivel == 1:
+		Estilo.ayuda(self, Vector2(x + 18, Y_FICHA + 86), [[["T"], "Ver tutorial"]])
 
 
 func _integridad() -> void:
-	var x := MARGEN + 2
-	var y := size.y - MARGEN - 48.0
-	_placa(Rect2(x - 16, y - 36, ANCHO_VIDA + 128, 70))
-	Estilo.texto(self, Vector2(x, y - 30), "INTEGRIDAD DEL FIREWALL", 15,
-		TENUE_CLARO, fina)
-	var color := Estilo.CIAN
+	var caja := Rect2(MARGEN, size.y - MARGEN - 92, 380, 92)
+	Estilo.panel(self, caja)
+	var color := Estilo.TEXTO
 	if mostrada <= 0.28:
-		color = Estilo.ROJO.lerp(Color(1, 1, 1), 0.18 + 0.18 * sin(latido))
+		color = Estilo.ROJO.lerp(Color.WHITE, 0.2 + 0.2 * sin(pulso * 6.0))
 	elif mostrada <= 0.55:
 		color = Estilo.AMBAR
-	var total: int = maxi(1, ceili(float(integridad_maxima) / float(VIDA_POR_TROZO)))
-	var sep := 3.0
-	var ancho: float = (ANCHO_VIDA - sep * (total - 1)) / float(total)
-	for i in range(total):
-		var caja := Rect2(Vector2(x + i * (ancho + sep), y), Vector2(ancho, ALTO_VIDA))
-		Estilo.tajada(self, caja.grow(2.0), 1.0, Color(0, 0, 0, 0.9), 8.0)
-		Estilo.tajada(self, caja, 1.0, Color(0.09, 0.10, 0.13, 0.85), 8.0)
-		var lleno := clampf(mostrada * total - i, 0.0, 1.0)
-		var lleno_rastro := clampf(rastro * total - i, 0.0, 1.0)
-		if lleno_rastro > lleno:
-			Estilo.tajada(self, caja, lleno_rastro, Color(0.85, 0.12, 0.22, 0.85), 8.0)
-		if lleno > 0.0:
-			Estilo.tajada(self, caja, lleno, color, 8.0)
-	Estilo.texto(self, Vector2(x + ANCHO_VIDA + 18, y - 8), "%03d" % integridad, 34,
-		color, fuerte)
+	Estilo.texto(self, caja.position + Vector2(20, 19), "Integridad del firewall", 20,
+		Estilo.TEXTO_2, fina)
+	Estilo.derecha(self, caja.position + Vector2(0, 6), caja.size.x - 20, str(integridad),
+		38, color, fuerte)
+	var barra := Rect2(caja.position + Vector2(20, 62), Vector2(caja.size.x - 40, 12))
+	_barra(barra, rastro, Estilo.ROJO, true)
+	_barra(barra, mostrada, color, false)
 
 
-func _decision() -> void:
+func _barra(caja: Rect2, parte: float, color: Color, con_fondo: bool) -> void:
+	if con_fondo:
+		draw_rect(caja, Estilo.LINEA)
+	draw_rect(Rect2(caja.position, Vector2(caja.size.x * clampf(parte, 0.0, 1.0),
+		caja.size.y)), color)
+
+
+func _ficha() -> void:
 	## Tres casillas, una por pregunta de la regla. Cada una responde en
 	## palabras y deja el dato tecnico debajo, en pequeno: quien no sepa
-	## que es el puerto 3389 lee ADMIN y ya puede decidir.
-	var ancho := ANCHO_FICHA
-	var alto := 108.0
-	var x: float = (size.x - ancho) * 0.5
-	var y := 14.0
-	var caja := Rect2(Vector2(x, y), Vector2(ancho, alto))
-	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.88), 20.0)
+	## que es el puerto 3389 lee SER ADMIN y ya puede decidir.
+	var x := (size.x - ANCHO_FICHA) * 0.5
+	var y := Y_FICHA
+	var caja := Rect2(x, y, ANCHO_FICHA, ALTO_FICHA)
 	if actual.is_empty():
-		_contorno(caja, Estilo.TENUE, 20.0, 1.0)
-		Estilo.centrado(self, Vector2(x, y + 38), ancho, "LLEGA UN ARCHIVO..." if practica else "ESPERANDO PAQUETE",
-			18, Estilo.APAGADO, media)
+		Estilo.panel(self, caja, Estilo.PANEL * Color(1, 1, 1, 0.8))
+		draw_string(fina, Vector2(x, y + 60), "Llega un archivo…",
+			HORIZONTAL_ALIGNMENT_CENTER, ANCHO_FICHA, 22, Estilo.TEXTO_2)
 		return
-
-	var acento := Estilo.HUESO if bloqueo <= 0.0 else Estilo.ROJO
-	_contorno(caja, acento, 20.0, 2.0)
-	var interno := bool(actual["interno"])
-	var admin := bool(actual["admin"])
+	Estilo.panel(self, caja, Estilo.PANEL * Color(1, 1, 1, 0.96),
+		Estilo.ROJO if bloqueo > 0.0 else Color.TRANSPARENT, 3)
 	var campos := [
-		[44.0, 290.0, "¿QUÉ ES?", String(actual["tipo"]), "archivo .%s" % actual["carga"]],
-		[354.0, 250.0, "¿DE DÓNDE VIENE?", "DE DENTRO" if interno else "DE FUERA",
+		["¿Qué es?", String(actual["tipo"]), "archivo .%s" % actual["carga"]],
+		["¿De dónde viene?", "DE DENTRO" if actual["interno"] else "DE FUERA",
 			String(actual["origen"])],
-		[630.0, 246.0, "¿QUÉ PIDE?", "SER ADMIN" if admin else "LO NORMAL",
+		["¿Qué pide?", "SER ADMIN" if actual["admin"] else "LO NORMAL",
 			"puerto %d" % int(actual["puerto"])],
 	]
 	if not ficha_completa:
 		# Lo que aun no se ha explicado no se ensena: solo distraeria.
 		campos.resize(1)
-	for campo in campos:
-		var cx: float = x + float(campo[0])
-		var tope: float = campo[1]
-		Estilo.texto(self, Vector2(cx, y + 9), String(campo[2]), 15, TENUE_CLARO, media)
-		draw_string(fuerte, Vector2(cx, y + 29 + fuerte.get_ascent(27)),
-			String(campo[3]), HORIZONTAL_ALIGNMENT_LEFT, tope, 27, Estilo.HUESO)
-		draw_string(media, Vector2(cx, y + 70 + media.get_ascent(16)),
-			String(campo[4]), HORIZONTAL_ALIGNMENT_LEFT, tope, 16,
-			Estilo.HUESO * Color(1, 1, 1, 0.72))
-		if campos.find(campo) in resaltar:
+	var ancho := ANCHO_FICHA / 3.0
+	for i in range(campos.size()):
+		var cx := x + i * ancho
+		if i in resaltar:
 			# Un marco que late en la casilla que decide esta leccion.
-			var marco := Rect2(cx - 12, y + 5, tope, alto - 11)
-			draw_rect(marco, Estilo.CIAN * Color(1, 1, 1, 0.10))
-			draw_rect(marco, Estilo.CIAN * Color(1, 1, 1, 0.65 + 0.35 * sin(pulso * 5.0)),
-				false, 2.5)
-	for corte in [] if not ficha_completa else [338.0, 614.0]:
-		draw_line(Vector2(x + corte, y + 14), Vector2(x + corte - 10, y + 84),
-			Estilo.TENUE, 1.0)
+			Estilo.panel(self, Rect2(cx + 6, y + 6, ancho - 12, ALTO_FICHA - 18),
+				Estilo.PANEL_ALTO, Estilo.TEXTO.darkened(snappedf(0.2 + 0.2 * sin(pulso * 5.0), 0.05)))
+		elif i > 0 and not (i - 1) in resaltar:
+			draw_line(Vector2(cx, y + 18), Vector2(cx, y + ALTO_FICHA - 24), Estilo.LINEA, 1.0)
+		Estilo.texto(self, Vector2(cx + 24, y + 9), campos[i][0], 18, Estilo.TEXTO_2, fina)
+		Estilo.texto(self, Vector2(cx + 24, y + 26), campos[i][1], 38, Estilo.TEXTO, fuerte)
+		Estilo.texto(self, Vector2(cx + 24, y + 69), campos[i][2], 17, Estilo.TEXTO_2, fina)
 
-	# El tiempo que queda, pegado a la ficha: se vacia hasta que se escapa.
-	var pista := Rect2(x, y + alto, ancho, 6.0)
-	Estilo.tajada(self, pista, 1.0, Estilo.NEGRO, 2.0)
-	if bloqueo > 0.0:
-		Estilo.tajada(self, pista, clampf(bloqueo / bloqueo_total, 0.0, 1.0), Estilo.ROJO, 2.0)
-	elif not practica:
-		var queda := 1.0 - float(actual["avance"])
-		var tinte := Estilo.HUESO if queda > 0.45 else Estilo.AMBAR
-		Estilo.tajada(self, pista, queda, Estilo.ROJO if queda < 0.2 else tinte, 2.0)
-
-
-func _flecha(centro: Vector2, direccion: Vector2, tam: float, color: Color) -> void:
-	## Dibujada, no escrita. Las flechas como caracter dependen de que la
-	## fuente las traiga, y la del HUD no cubre las cuatro.
-	var lado := Vector2(-direccion.y, direccion.x)
-	draw_colored_polygon(PackedVector2Array([
-		centro + direccion * tam,
-		centro - direccion * tam * 0.6 + lado * tam * 0.82,
-		centro - direccion * tam * 0.6 - lado * tam * 0.82,
-	]), color)
+	# El tiempo que queda, dentro del borde: se vacia hasta que se escapa.
+	if practica:
+		return
+	var queda := 1.0 - float(actual["avance"])
+	var tinte := Estilo.TEXTO if queda > 0.45 else Estilo.AMBAR
+	_barra(Rect2(x + 8, y + ALTO_FICHA - 9, ANCHO_FICHA - 16, 5), queda,
+		Estilo.ROJO if queda < 0.2 else tinte, true)
 
 
 func _regla() -> void:
@@ -280,38 +223,36 @@ func _regla() -> void:
 		lineas = lineas.filter(func(l: Array) -> bool: return l[1] in aprendidas)
 	if lineas.is_empty():
 		return
-	var ancho := 330.0
-	var paso_fila := 38.0
-	var alto := 44.0 + lineas.size() * paso_fila
+	var ancho := 340.0
+	var fila := 40.0
+	var alto := 58.0 + lineas.size() * fila
 	var x := size.x - MARGEN - ancho
-	var y := size.y - MARGEN - alto + 14.0
-	Estilo.tajada(self, Rect2(x - 14, y - 12, ancho + 14, alto + 8), 1.0,
-		Estilo.NEGRO * Color(1, 1, 1, 0.86), 12.0)
-	Estilo.texto(self, Vector2(x + 8, y - 4), "LA REGLA, EN ORDEN", 15, TENUE_CLARO, media)
+	var y := size.y - MARGEN - alto
+	Estilo.panel(self, Rect2(x, y, ancho, alto))
+	Estilo.texto(self, Vector2(x + 20, y + 10), "La regla, en orden", 24, Estilo.TEXTO, fuerte)
 	for i in range(lineas.size()):
 		var destino := int(lineas[i][1])
 		var color: Color = PaqueteFiltro.COLOR_DESTINO[destino]
-		var fila := y + 26.0 + i * paso_fila
+		var fy := y + 48.0 + i * fila
 		if guia == destino:
-			Estilo.tajada(self, Rect2(x - 6, fila - 3, ancho - 4, 34), 1.0,
-				color * Color(1, 1, 1, 0.26 + 0.14 * sin(pulso * 7.0)), 6.0)
-		draw_string(ThemeDB.fallback_font, Vector2(x + 8, fila + 21),
-			"%d.  %s" % [i + 1, lineas[i][0]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Estilo.HUESO)
-		_flecha(Vector2(x + ancho - 30, fila + 14), FLECHAS[destino], 12.0, color)
+			Estilo.panel(self, Rect2(x + 8, fy, ancho - 16, fila - 2), Estilo.PANEL_ALTO, color)
+		Estilo.texto(self, Vector2(x + 20, fy + 6), "%d" % (i + 1), 21, Estilo.TEXTO_2, media)
+		Estilo.texto(self, Vector2(x + 44, fy + 6), lineas[i][0], 21, Estilo.TEXTO, fina)
+		Estilo.flecha(self, Vector2(x + ancho - 34, fy + 19), FLECHAS[destino], 12.0, color)
 
 
 func _aviso() -> void:
 	if aviso == "" or not tarjeta.is_empty():
 		return
-	var y := Y_BANDA + 8.0
 	# Con fondo siempre: detras esta el rotulo de la red interna.
-	var placa := Vector2(680, 74) if detalle != "" else Vector2(460, 42)
-	Estilo.tajada(self, Rect2(Vector2((size.x - placa.x) * 0.5, y - 4), placa), 1.0,
-		Estilo.NEGRO * Color(1, 1, 1, 0.92), 14.0)
+	var ancho := maxf(Estilo.ancho(aviso, 32, fuerte), Estilo.ancho(detalle, 21, fina)) + 64.0
+	var caja := Rect2((size.x - ancho) * 0.5, Y_BANDA, ancho, 78 if detalle != "" else 48)
+	Estilo.panel(self, caja, Estilo.PANEL * Color(1, 1, 1, 0.96), color_aviso)
+	Estilo.centrado(self, caja.position + Vector2(0, 5), ancho, aviso, 32,
+		color_aviso.lightened(0.25), fuerte)
 	if detalle != "":
-		draw_string(ThemeDB.fallback_font, Vector2(0, y + 56), detalle,
-			HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Estilo.HUESO)
-	Estilo.centrado(self, Vector2(0, y), size.x, aviso, 24, color_aviso, fuerte)
+		Estilo.centrado(self, caja.position + Vector2(0, 42), ancho, detalle, 21,
+			Estilo.TEXTO, fina)
 
 
 func _tarjeta() -> void:
@@ -320,59 +261,36 @@ func _tarjeta() -> void:
 	## Aqui no tapa ni el paquete, ni las salidas, ni los botones.
 	if tarjeta.is_empty():
 		return
-	var entra := smoothstep(0.0, 0.2, edad_tarjeta)
+	var entra := smoothstep(0.0, 0.15, edad_tarjeta)
 	var destino := int(tarjeta.get("destino", -1))
-	var color: Color = PaqueteFiltro.COLOR_DESTINO[destino] if destino >= 0 else Estilo.CIAN
+	var color: Color = PaqueteFiltro.COLOR_DESTINO[destino] if destino >= 0 else Estilo.TEXTO
 	var tecla := String(tarjeta.get("tecla", ""))
 	var x := (size.x - ANCHO_FICHA) * 0.5
-	var caja := Rect2(x, Y_BANDA + (1.0 - entra) * 12.0, ANCHO_FICHA, 80.0)
+	var caja := Rect2(x, Y_BANDA + (1.0 - entra) * 10.0, ANCHO_FICHA, 80.0)
 	var y := caja.position.y
-	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.95 * entra), 16.0)
-	_contorno(caja, color * Color(1, 1, 1, entra), 16.0, 2.5)
-	var tono := Color(1, 1, 1, entra)
-	var titulo: Color = Estilo.ROJO.lightened(0.3) if tarjeta.get("fallo", false) else Estilo.HUESO
-	var letra := ThemeDB.fallback_font
-	var negrita := FontVariation.new()
-	negrita.base_font = letra
-	negrita.variation_embolden = 0.6
-	draw_string(negrita, Vector2(x + 36, y + 33), String(tarjeta["texto"]),
-		HORIZONTAL_ALIGNMENT_LEFT, 570, 28, titulo * tono)
-	draw_string(letra, Vector2(x + 34, y + 63), String(tarjeta["detalle"]),
-		HORIZONTAL_ALIGNMENT_LEFT, 570, 21, Estilo.HUESO * tono)
+	Estilo.panel(self, caja, Estilo.PANEL * Color(1, 1, 1, 0.96), color, 3)
+	var titulo: Color = Estilo.ROJO.lightened(0.35) if tarjeta.get("fallo", false) else Estilo.TEXTO
+	Estilo.texto(self, Vector2(x + 24, y + 5), String(tarjeta["texto"]), 34, titulo, fuerte)
+	Estilo.texto(self, Vector2(x + 24, y + 44), String(tarjeta["detalle"]), 21, Estilo.TEXTO, fina)
 	if destino < 0 and tecla == "":
 		return
 	# La tecla se hunde a ritmo, como pidiendo que la pulsen.
 	var hundida := 4.0 if fmod(pulso, 1.1) > 0.8 else 0.0
-	var ancho_tecla := 56.0 if destino >= 0 else 150.0
-	var cara := Rect2(x + 632, y + 11 + hundida, ancho_tecla, 50)
-	draw_rect(Rect2(cara.position.x, y + 21, ancho_tecla, 46), color.darkened(0.55) * tono)
-	draw_rect(cara, color * tono)
+	var nombre := String(PaqueteFiltro.NOMBRE_DESTINO[destino]) if destino >= 0 else ""
+	var ancho := 54.0 if destino >= 0 else 130.0
+	var ocupa := ancho + (Estilo.ancho(nombre, 32, fuerte) + 16.0 if nombre != "" else 0.0)
+	var cara := Rect2(caja.end.x - 24 - ocupa, y + 11 + hundida, ancho, 52)
+	Estilo.panel(self, Rect2(cara.position.x, y + 19, ancho, 50), color.darkened(0.55))
+	Estilo.panel(self, cara, color)
 	if destino >= 0:
-		_flecha(cara.get_center(), FLECHAS[destino], 17.0, Estilo.NEGRO * tono)
-		draw_string(negrita, Vector2(cara.end.x + 16, y + 48),
-			String(PaqueteFiltro.NOMBRE_DESTINO[destino]), HORIZONTAL_ALIGNMENT_LEFT,
-			190, 24, color * tono)
+		Estilo.flecha(self, cara.get_center(), FLECHAS[destino], 17.0, Estilo.NEGRO)
+		Estilo.texto(self, Vector2(cara.end.x + 16, y + 20), nombre, 32,
+			color.lightened(0.2), fuerte)
 	else:
-		draw_string(negrita, Vector2(cara.position.x, cara.position.y + 35), tecla,
-			HORIZONTAL_ALIGNMENT_CENTER, ancho_tecla, 24, Estilo.NEGRO * tono)
+		Estilo.centrado(self, cara.position + Vector2(0, 9), ancho, tecla, 28, Estilo.NEGRO, fuerte)
 
 
 func _caido() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Estilo.NEGRO * Color(1, 1, 1, 0.72))
-	var y := size.y * 0.42
-	Estilo.centrado(self, Vector2(0, y), size.x, "FIREWALL PERFORADO", 68,
-		Estilo.ROJO, fuerte)
-	Estilo.centrado(self, Vector2(0, y + 96.0), size.x,
-		"R  REINICIAR", 20, Estilo.HUESO * Color(1, 1, 1, 0.75), fina)
-
-
-func _contorno(caja: Rect2, color: Color, sesgo: float, grosor: float) -> void:
-	var x := caja.position.x
-	var y := caja.position.y
-	var w := caja.size.x
-	var h := caja.size.y
-	var p := PackedVector2Array([
-		Vector2(x + sesgo, y), Vector2(x + sesgo + w, y),
-		Vector2(x + w, y + h), Vector2(x, y + h)])
-	for n in range(4):
-		draw_line(p[n], p[(n + 1) % 4], color, grosor)
+	Estilo.centrado(self, Vector2(0, size.y * 0.40), size.x, "FIREWALL CAÍDO", 110,
+		Estilo.ROJO.lightened(0.15), fuerte)

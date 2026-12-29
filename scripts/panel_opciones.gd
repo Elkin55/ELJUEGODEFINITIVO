@@ -14,54 +14,54 @@ extends Control
 ## min, max y paso solo aplican a las barras. La casilla no los usa.
 const FILAS := [
 	{
-		"clave": "sensibilidad", "grupo": "RATON", "texto": "SENSIBILIDAD",
+		"clave": "sensibilidad", "grupo": "Ratón", "texto": "Sensibilidad",
 		"min": 0.02, "max": 1.0, "paso": 0.01, "formato": "pct", "defecto": 0.22,
-		"nota": "Cuanto gira la camara por cada centimetro de raton. Si te pasas de largo al apuntar a un robot quieto, esta alta; si no llegas a girarte cuando te atacan por detras, esta baja.",
+		"nota": "Cuánto gira la cámara por cada centímetro de ratón. Si te pasas de largo al apuntar a un robot quieto, está alta; si no llegas a girarte cuando te atacan por detrás, está baja.",
 	},
 	{
-		"clave": "suavizado", "grupo": "RATON", "texto": "SUAVIZADO",
+		"clave": "suavizado", "grupo": "Ratón", "texto": "Suavizado",
 		"min": 0.0, "max": 0.8, "paso": 0.05, "formato": "pct", "defecto": 0.0,
-		"nota": "Redondea el giro a cambio de responder mas tarde. Queda suave para grabar, pero en la zona de combate cada decima cuenta: por eso viene en cero.",
+		"nota": "Redondea el giro a cambio de responder más tarde. Queda suave para grabar, pero en la zona de combate cada décima cuenta: por eso viene en cero.",
 	},
 	{
-		"clave": "invertir_y", "grupo": "RATON", "texto": "INVERTIR EJE Y",
+		"clave": "invertir_y", "grupo": "Ratón", "texto": "Invertir eje vertical",
 		"tipo": "casilla", "defecto": false,
-		"nota": "Mover el raton hacia arriba pasa a mirar hacia abajo, como en los simuladores de vuelo. Si no vienes de ahi, dejalo desactivado.",
+		"nota": "Mover el ratón hacia arriba pasa a mirar hacia abajo, como en los simuladores de vuelo. Si no vienes de ahí, déjalo desactivado.",
 	},
 	{
-		"clave": "fov", "grupo": "CAMARA", "texto": "CAMPO DE VISION",
+		"clave": "fov", "grupo": "Cámara", "texto": "Campo de visión",
 		"min": 60.0, "max": 110.0, "paso": 1.0, "formato": "grados", "defecto": 76.0,
-		"nota": "Cuanto ves a los lados. Abrirlo ayuda a esquivar en la arena porque ves venir al que te flanquea, pero encoge a los enemigos lejanos y cuesta mas afinar.",
+		"nota": "Cuánto ves a los lados. Abrirlo ayuda a esquivar en la arena porque ves venir al que te flanquea, pero encoge a los enemigos lejanos y cuesta más afinar.",
 	},
 	{
-		"clave": "balanceo_camara", "grupo": "CAMARA", "texto": "BALANCEO",
+		"clave": "balanceo_camara", "grupo": "Cámara", "texto": "Balanceo",
 		"min": 0.0, "max": 2.0, "paso": 0.1, "formato": "factor", "defecto": 1.0,
-		"nota": "Cuanto se inclina la camara al correr y al derrapar. Da sensacion de velocidad; si te marea, bajalo a cero y el movimiento queda plano.",
+		"nota": "Cuánto se inclina la cámara al correr y al derrapar. Da sensación de velocidad; si te marea, bájalo a cero y el movimiento queda plano.",
 	},
 	{
-		"clave": "sacudida", "grupo": "CAMARA", "texto": "SACUDIDA",
+		"clave": "sacudida", "grupo": "Cámara", "texto": "Sacudida",
 		"min": 0.0, "max": 2.0, "paso": 0.1, "formato": "factor", "defecto": 1.0,
-		"nota": "Golpe de camara al disparar y al recibir dano. Es lo que da peso a la escopeta; en cero se dispara mas comodo pero todo pega igual de flojo.",
+		"nota": "Golpe de cámara al disparar y al recibir daño. Es lo que da peso a la escopeta; en cero se dispara más cómodo pero todo pega igual de flojo.",
 	},
 	{
-		"clave": "volumen", "grupo": "SONIDO", "texto": "VOLUMEN GENERAL",
+		"clave": "volumen", "grupo": "Sonido", "texto": "Volumen general",
 		"min": 0.0, "max": 1.0, "paso": 0.05, "formato": "pct", "defecto": 0.8,
-		"nota": "Manda sobre los tres de abajo. Es el unico que silencia el juego entero.",
+		"nota": "Manda sobre los tres de abajo. Es el único que silencia el juego entero.",
 	},
 	{
-		"clave": "vol_musica", "grupo": "SONIDO", "texto": "MUSICA Y AMBIENTE",
+		"clave": "vol_musica", "grupo": "Sonido", "texto": "Música y ambiente",
 		"min": 0.0, "max": 1.0, "paso": 0.05, "formato": "pct", "defecto": 0.7,
-		"nota": "El zumbido de la sala de servidores y de la nave. Bajalo si quieres oir mejor por donde se acerca cada robot.",
+		"nota": "El zumbido de la sala de servidores y de la nave. Bájalo si quieres oír mejor por donde se acerca cada robot.",
 	},
 	{
-		"clave": "vol_efectos", "grupo": "SONIDO", "texto": "EFECTOS",
+		"clave": "vol_efectos", "grupo": "Sonido", "texto": "Efectos",
 		"min": 0.0, "max": 1.0, "paso": 0.05, "formato": "pct", "defecto": 1.0,
-		"nota": "Disparos, pasos, golpes y robots. De este canal depende enterarte de que te estan dando, asi que no conviene bajarlo mucho.",
+		"nota": "Disparos, pasos, golpes y robots. De este canal depende enterarte de que te están dando, asi que no conviene bajarlo mucho.",
 	},
 	{
-		"clave": "vol_interfaz", "grupo": "SONIDO", "texto": "INTERFAZ Y AVISOS",
+		"clave": "vol_interfaz", "grupo": "Sonido", "texto": "Interfaz y avisos",
 		"min": 0.0, "max": 1.0, "paso": 0.05, "formato": "pct", "defecto": 0.9,
-		"nota": "Menus, el aviso de cada aparicion y la pantalla de muerte. Suena por encima del combate a proposito: son las senales que no te puedes perder.",
+		"nota": "Menús, el aviso de cada aparición y la pantalla de muerte. Suena por encima del combate a propósito: son las señales que no te puedes perder.",
 	},
 ]
 
@@ -89,16 +89,6 @@ func _ready() -> void:
 	_refrescar()
 
 
-func _color(grupo: String) -> Color:
-	match grupo:
-		"RATON":
-			return Estilo.CIAN
-		"CAMARA":
-			return Estilo.AMBAR
-		_:
-			return Estilo.MAGENTA
-
-
 func _refrescar() -> void:
 	if opciones == null or lienzo == null:
 		return
@@ -107,13 +97,13 @@ func _refrescar() -> void:
 		var grupo := String(d["grupo"])
 		var copia := {
 			"grupo": grupo, "texto": d["texto"], "nota": d["nota"],
-			"tipo": String(d.get("tipo", "barra")), "color": _color(grupo),
+			"tipo": String(d.get("tipo", "barra")),
 		}
 		if copia["tipo"] == "casilla":
 			var activa := bool(opciones.get(d["clave"]))
 			copia["activa"] = activa
-			copia["valor"] = "SI" if activa else "NO"
-			copia["defecto"] = "SI" if bool(d["defecto"]) else "NO"
+			copia["valor"] = "Sí" if activa else "No"
+			copia["defecto"] = "Sí" if bool(d["defecto"]) else "No"
 		else:
 			var v := float(opciones.get(d["clave"]))
 			copia["parte"] = inverse_lerp(float(d["min"]), float(d["max"]), v)

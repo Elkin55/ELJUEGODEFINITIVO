@@ -44,8 +44,8 @@ func mostrar() -> void:
 	for nodo in get_tree().get_nodes_in_group("hud"):
 		if nodo is CanvasLayer:
 			nodo.hide()
-	var zona := "ZONA 01 / SALA DE SERVIDORES" if sala else "ZONA 02 / COMBATE"
-	var texto := "La clasificacion se ha detenido. Revisa el balance antes de volver a conectar." if sala else ("El perimetro esta asegurado. Todas las amenazas han sido neutralizadas." if victoria else "El firewall ha sido vulnerado. Reorganiza la defensa y vuelve a intentarlo.")
+	var zona := "Zona 01, sala de servidores" if sala else "Zona 02, combate"
+	var texto := "La clasificación se ha detenido. Revisa el balance antes de volver a conectar." if sala else ("El perímetro está asegurado. Todas las amenazas han sido neutralizadas." if victoria else "El firewall ha sido vulnerado. Reorganiza la defensa y vuelve a intentarlo.")
 	caja.configurar(victoria, zona, filas, texto, Creditos.total)
 	caja.show()
 	caja.modulate.a = 0.0
@@ -57,12 +57,12 @@ func _filas() -> Array:
 	if sala and gestor != null:
 		gestor.finalizar_intento()
 		return [
-			["PAQUETES CORRECTOS", "%02d" % gestor.clasificados_ok],
-			["PAQUETES PERDIDOS", "%02d" % gestor.perdidos],
-			["ENTREGAS INCORRECTAS", "%02d" % gestor.entregas_incorrectas],
-			["NIVEL ALCANZADO", "%02d" % gestor.nivel_dificultad],
-			["CREDITOS GANADOS", "+%d" % gestor.creditos_ganados],
-			["TIEMPO DE SUPERVIVENCIA", _tiempo(gestor.tiempo_supervivencia)]
+			["Paquetes correctos", "%02d" % gestor.clasificados_ok],
+			["Paquetes perdidos", "%02d" % gestor.perdidos],
+			["Entregas incorrectas", "%02d" % gestor.entregas_incorrectas],
+			["Nivel alcanzado", "%02d" % gestor.nivel_dificultad],
+			["Créditos ganados", "+%d" % gestor.creditos_ganados],
+			["Tiempo de supervivencia", _tiempo(gestor.tiempo_supervivencia)]
 		]
 	var oleada := 0
 	var abatidos := 0
@@ -71,10 +71,10 @@ func _filas() -> Array:
 		var bajas: Variant = oleadas.get("bajas")
 		abatidos = bajas.size() if bajas is Dictionary else int(oleadas.get("abatidos"))
 	return [
-		["OLEADAS SUPERADAS" if victoria else "OLEADA ALCANZADA", "%02d" % oleada],
-		["INTRUSOS ABATIDOS", "%02d" % abatidos],
-		["CREDITOS DE LA SESION", "%04d" % Creditos.total],
-		["TIEMPO DE COMBATE", _tiempo(tiempo_jugado)]
+		["Oleadas superadas" if victoria else "Oleada alcanzada", "%02d" % oleada],
+		["Intrusos abatidos", "%02d" % abatidos],
+		["Créditos de la sesión", "%04d" % Creditos.total],
+		["Tiempo de combate", _tiempo(tiempo_jugado)]
 	]
 
 func _tiempo(segundos: float) -> String:

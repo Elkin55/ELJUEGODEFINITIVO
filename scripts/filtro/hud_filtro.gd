@@ -73,9 +73,8 @@ func _on_integridad(actual: int, maxima: int) -> void:
 	lienzo.poner_integridad(actual, maxima)
 
 
-func _on_nivel(n: int, v: float) -> void:
+func _on_nivel(n: int, _v: float) -> void:
 	lienzo.nivel = n
-	lienzo.velocidad = v
 	if not gestor.tutorial.activo():
 		_mensaje("NIVEL %d" % n, Estilo.CIAN, 1.6)
 
@@ -108,7 +107,7 @@ func _on_tarjeta(datos: Dictionary) -> void:
 
 
 func _on_escapado(_p: PaqueteFiltro) -> void:
-	_mensaje("SIN REVISAR", Estilo.AMBAR, 0.9)
+	_mensaje("SE ESCAPÓ SIN REVISAR", Estilo.AMBAR, 0.9)
 
 
 func _on_bloqueo(segundos: float) -> void:

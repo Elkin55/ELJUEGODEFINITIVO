@@ -25,27 +25,136 @@ const ROJO := Color(1.0, 0.22, 0.34)
 const SESGO := 26.0
 
 
+## Interfaz nueva (menu, pausa, ajustes, resultado y zona 01). Paneles
+## solidos de esquina suave, un solo color de marca para el foco y texto
+## claro: PANEL contra TEXTO_2 da mas de 7:1 de contraste.
+const PANEL := Color(0.075, 0.095, 0.135)
+const PANEL_ALTO := Color(0.145, 0.175, 0.235)
+const LINEA := Color(0.27, 0.32, 0.41)
+const TEXTO := Color(0.95, 0.96, 0.98)
+const TEXTO_2 := Color(0.71, 0.76, 0.83)
+const FUEGO := Color(1.0, 0.45, 0.16)
+
+const F_TITULO := preload("res://fuentes/BarlowCondensed-Bold.ttf")
+const F_FUERTE := preload("res://fuentes/Barlow-SemiBold.ttf")
+const F_TEXTO := preload("res://fuentes/Barlow-Medium.ttf")
+
+static var _cajas := {}
+static var _degradados := {}
+
+
+## Letras de la interfaz nueva: titulos, etiquetas y texto corrido.
+static func titular() -> FontVariation:
+	return _variacion(F_TITULO, 1)
+
+
+static func etiqueta() -> FontVariation:
+	return _variacion(F_FUERTE, 0)
+
+
+static func cuerpo() -> FontVariation:
+	return _variacion(F_TEXTO, 0)
+
+
+## Las de los HUD de la sala, del combate y del analisis de phishing: la
+## misma familia, pero con el espaciado abierto y los tamanos con los que
+## estan compuestos. Ocupan algo menos que antes, asi que nada se sale.
 static func fuerte() -> FontVariation:
-	return _variacion(0.75, 6)
+	return _variacion(F_FUERTE, 5)
 
 
 static func media() -> FontVariation:
-	return _variacion(0.35, 3)
+	return _variacion(F_FUERTE, 3)
 
 
 static func fina() -> FontVariation:
-	return _variacion(0.0, 7)
+	return _variacion(F_TEXTO, 5)
 
 
-static func _variacion(engorde: float, espaciado: int) -> FontVariation:
-	## El proyecto no tiene ficheros de fuente, asi que la unica forma de
-	## salir de la de serie es deformarla: engordar el trazo y abrir el
-	## espaciado. Con eso ya cambia el caracter del texto.
+static func _variacion(base: Font, espaciado: int) -> FontVariation:
 	var f := FontVariation.new()
-	f.base_font = ThemeDB.fallback_font
-	f.variation_embolden = engorde
+	f.base_font = base
 	f.spacing_glyph = espaciado
 	return f
+
+
+static func panel(lienzo: CanvasItem, caja: Rect2, fondo := PANEL * Color(1, 1, 1, 0.94),
+		borde := Color.TRANSPARENT, grosor := 2, radio := 8) -> void:
+	## La unica caja de la interfaz nueva. Los StyleBox se guardan por
+	## tamano de trazo y se recolorean: se piden decenas por cuadro.
+	var clave := "%d/%d/%s/%s" % [grosor, radio, fondo.to_html(), borde.to_html()]
+	if _cajas.size() > 200:
+		_cajas.clear()     # los bordes que laten generan colores sin parar
+	var estilo: StyleBoxFlat = _cajas.get(clave)
+	if estilo == null:
+		estilo = StyleBoxFlat.new()
+		estilo.bg_color = fondo
+		estilo.border_color = borde
+		estilo.set_border_width_all(grosor if borde.a > 0.0 else 0)
+		estilo.set_corner_radius_all(radio)
+		_cajas[clave] = estilo
+	lienzo.draw_style_box(estilo, caja)
+
+
+static func ancho(cadena: String, tam: int, fuente: Font) -> float:
+	return fuente.get_string_size(cadena, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+
+
+static func flecha(lienzo: CanvasItem, centro: Vector2, direccion: Vector2, tam: float,
+		color: Color) -> void:
+	## Dibujada y no escrita: la fuente no trae las cuatro flechas.
+	var lado := Vector2(-direccion.y, direccion.x)
+	lienzo.draw_colored_polygon(PackedVector2Array([
+		centro + direccion * tam,
+		centro - direccion * tam * 0.6 + lado * tam * 0.82,
+		centro - direccion * tam * 0.6 - lado * tam * 0.82]), color)
+
+
+static func tecla(lienzo: CanvasItem, pos: Vector2, nombre: String, alto := 30.0) -> float:
+	## Una tecla dibujada. Devuelve lo que ocupa, para encadenarlas.
+	const DIRECCIONES := {"IZQ": Vector2.LEFT, "ARR": Vector2.UP,
+		"DER": Vector2.RIGHT, "ABA": Vector2.DOWN}
+	var es_flecha := DIRECCIONES.has(nombre)
+	var tam := int(alto * 0.56)
+	var letra := etiqueta()
+	var w := alto if es_flecha else maxf(alto, ancho(nombre, tam, letra) + 20.0)
+	panel(lienzo, Rect2(pos, Vector2(w, alto)), PANEL_ALTO, LINEA, 2, 6)
+	if es_flecha:
+		flecha(lienzo, pos + Vector2(w, alto) * 0.5, DIRECCIONES[nombre], alto * 0.25, TEXTO)
+	else:
+		lienzo.draw_string(letra, pos + Vector2(0, alto * 0.5 + tam * 0.36), nombre,
+			HORIZONTAL_ALIGNMENT_CENTER, w, tam, TEXTO)
+	return w
+
+
+static func ayuda(lienzo: CanvasItem, pos: Vector2, pares: Array) -> void:
+	## Fila de teclas con su accion: [[["ARR","ABA"], "Elegir"], ...]
+	var x := pos.x
+	var letra := cuerpo()
+	for par: Array in pares:
+		for nombre: String in par[0]:
+			x += tecla(lienzo, Vector2(x, pos.y), nombre) + 5.0
+		x += 5.0
+		texto(lienzo, Vector2(x, pos.y + 3), String(par[1]), 19, TEXTO_2, letra)
+		x += ancho(String(par[1]), 19, letra) + 30.0
+
+
+static func opcion(lienzo: CanvasItem, caja: Rect2, titulo: String, nota: String,
+		foco: float, tam := 34) -> void:
+	## Una opcion de menu. La elegida se rellena entera con el color de
+	## marca y se escribe en oscuro: se distingue por forma y no solo por
+	## color. Las demas son texto suelto, sin caja que compita.
+	if foco > 0.01:
+		panel(lienzo, Rect2(caja.position, Vector2(lerpf(caja.size.x * 0.9, caja.size.x, foco),
+			caja.size.y)), FUEGO * Color(1, 1, 1, snappedf(foco, 0.05)))
+	var x := caja.position.x + 24.0
+	var tinta := TEXTO.lerp(NEGRO, foco)
+	var suave := TEXTO_2.lerp(NEGRO, foco)
+	var alto_nota := 26.0 if nota != "" else 0.0
+	var y := caja.position.y + (caja.size.y - tam * 1.2 - alto_nota) * 0.5
+	texto(lienzo, Vector2(x, y), titulo, tam, tinta, titular())
+	if nota != "":
+		texto(lienzo, Vector2(x, y + tam * 1.2), nota, 20, suave, cuerpo())
 
 
 static func texto(lienzo: CanvasItem, arriba_izq: Vector2, cadena: String,
@@ -56,43 +165,49 @@ static func texto(lienzo: CanvasItem, arriba_izq: Vector2, cadena: String,
 		cadena, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, color)
 
 
-static func derecha(lienzo: CanvasItem, arriba_izq: Vector2, ancho: float,
+static func derecha(lienzo: CanvasItem, arriba_izq: Vector2, tope: float,
 		cadena: String, tam: int, color: Color, fuente: Font) -> void:
 	## Alinear por ancho y no midiendo: con spacing_glyph la medida se
 	## queda corta y el texto se sale por el borde.
 	lienzo.draw_string(fuente, arriba_izq + Vector2(0, fuente.get_ascent(tam)),
-		cadena, HORIZONTAL_ALIGNMENT_RIGHT, ancho, tam, color)
+		cadena, HORIZONTAL_ALIGNMENT_RIGHT, tope, tam, color)
 
 
-static func velo(lienzo: CanvasItem, ancho: float, borde: float, fin: float,
+static func velo(lienzo: CanvasItem, ancho_velo: float, borde: float, fin: float,
 		alfa: float) -> void:
-	## Oscurece en degradado desde un borde de la pantalla hacia dentro.
-	## Hace falta porque los dos escenarios tienen zonas muy claras
-	## (suelo blanco en la sala, paredes grises en la arena) y encima de
-	## eso las versalitas grises del HUD no se leen. Oscurecer solo las
-	## franjas donde hay datos arregla la lectura sin tapar el juego ni
-	## meter una caja detras de cada bloque.
+	## Oscurece en degradado desde un borde de la pantalla hacia dentro,
+	## para que los datos se lean sobre escenarios claros.
 	##
-	## Por tiras y no con draw_polygon de cuatro colores: ese no
-	## interpola el alfa y deja un escalon. Y la curva es un smoothstep
-	## porque una rampa recta se corta de golpe al llegar a cero y se ve
-	## la raya donde termina.
-	const TIRAS := 40
-	var alto := (fin - borde) / float(TIRAS)
-	for i in range(TIRAS):
-		var t := (float(i) + 0.5) / float(TIRAS)
-		var y0: float = borde + i * alto
-		lienzo.draw_rect(Rect2(0.0, minf(y0, y0 + alto), ancho, absf(alto) + 1.0),
-			Color(NEGRO.r, NEGRO.g, NEGRO.b, alfa * (1.0 - smoothstep(0.0, 1.0, t))))
+	## Con textura y no por tiras: las tiras se solapaban un pixel y cada
+	## solape se veia como una raya horizontal sobre todo el juego.
+	var caja := Rect2(0.0, minf(borde, fin), ancho_velo, absf(fin - borde))
+	lienzo.draw_texture_rect(_degradado(borde > fin), caja, false,
+		Color(NEGRO.r, NEGRO.g, NEGRO.b, alfa))
 
 
-static func centrado(lienzo: CanvasItem, arriba_izq: Vector2, ancho: float,
+static func _degradado(hacia_arriba: bool) -> GradientTexture2D:
+	if not _degradados.has(hacia_arriba):
+		var g := Gradient.new()
+		g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.width = 4
+		t.height = 256
+		t.fill_from = Vector2(0, 1 if hacia_arriba else 0)
+		t.fill_to = Vector2(0, 0 if hacia_arriba else 1)
+		_degradados[hacia_arriba] = t
+	return _degradados[hacia_arriba]
+
+
+static func centrado(lienzo: CanvasItem, arriba_izq: Vector2, tope: float,
 		cadena: String, tam: int, color: Color, fuente: Font) -> void:
 	## Centrar por ancho, por el mismo motivo que derecha(): medir la
 	## cadena a mano se queda corto con spacing_glyph y el texto acaba
 	## descuadrado justo en los titulos grandes.
 	lienzo.draw_string(fuente, arriba_izq + Vector2(0, fuente.get_ascent(tam)),
-		cadena, HORIZONTAL_ALIGNMENT_CENTER, ancho, tam, color)
+		cadena, HORIZONTAL_ALIGNMENT_CENTER, tope, tam, color)
 
 
 static func tajada(lienzo: CanvasItem, caja: Rect2, parte: float,
