@@ -3,7 +3,7 @@ extends SceneTree
 ## Prueba del modo Filtro sobre la escena real, con pulsaciones de flecha
 ## reales. Uso: godot --headless --fixed-fps 60 --path . --script res://tests/probar_filtro.gd
 ## Comprueba: la regla, las cuatro salidas, el bloqueo por error, el
-## practica guiada, las manos, el escape, la subida de nivel, la pantalla de resultado y el reintento.
+## tutorial, las manos, el escape, la subida de nivel, la pantalla de resultado y el reintento.
 
 const TECLAS := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
 
@@ -42,9 +42,23 @@ func _esperar_paquete(g: Node) -> Node:
 	return null
 
 
+func _esperar_mesa(g: Node) -> Node:
+	for i in range(1500):
+		var p: Node = g.en_puesto()
+		if p != null and p.en_mesa():
+			await process_frame
+			await process_frame
+			return p
+		await process_frame
+	return null
+
+
 func _correr() -> void:
 	await process_frame
+	load("res://scripts/filtro/tutorial_filtro.gd").repetir = true
 	change_scene_to_file("res://escenas/Nivel_Filtro.tscn")
+	await process_frame
+	await process_frame
 	await process_frame
 	await process_frame
 	await process_frame
@@ -75,16 +89,30 @@ func _correr() -> void:
 		suelto.free()
 	_ver(con_icono, "los 13 tipos de archivo tienen icono")
 
-	# Practica guiada: fallar no cuesta y cuatro aciertos la terminan.
-	_ver(g.en_practica, "la primera partida empieza con la practica")
-	var primero := await _esperar_paquete(g)
-	await _pulsar(KEY_UP)
-	_ver(not primero.resuelto and g.integridad == g.integridad_maxima and g.errores == 0,
-		"fallar en la practica no cuesta nada")
-	for tecla in [KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP]:
-		await _esperar_paquete(g)
-		await _pulsar(tecla)
-	_ver(not g.en_practica and g.aciertos == 0, "cuatro aciertos terminan la practica")
+	# Tutorial completo: presentacion, lecciones, prueba y cierre.
+	var tuto: Node = g.tutorial
+	var fases: Dictionary = tuto.Fase
+	_ver(tuto.fase == fases.PRESENTACION, "el tutorial empieza por la presentacion")
+	await _pulsar(KEY_ENTER)
+	var vistas := {}
+	for leccion in range(4):
+		var p := await _esperar_mesa(g)
+		vistas[p.destino_correcto()] = true
+		if leccion == 0:
+			await _pulsar(KEY_UP)
+			_ver(not p.resuelto and g.integridad == g.integridad_maxima and g.errores == 0,
+				"fallar en el tutorial no cuesta nada")
+		await _pulsar(TECLAS[p.destino_correcto()])
+	_ver(vistas.size() == 4 and tuto.fase == fases.AVISO_PRUEBA,
+		"cuatro lecciones, una por salida")
+	await _pulsar(KEY_ENTER)
+	for prueba in range(4):
+		var p := await _esperar_mesa(g)
+		await _pulsar(TECLAS[p.destino_correcto()])
+	_ver(tuto.fase == fases.FINAL, "la prueba final se supera con cuatro aciertos")
+	await _pulsar(KEY_ENTER)
+	_ver(not tuto.activo() and g.aciertos == 0 and not tuto.pendiente(),
+		"el tutorial termina, no puntua y queda guardado")
 
 	# La yema del dedo llega de verdad a cada boton.
 	var manos: Node = current_scene.get_node("Manos")
@@ -158,8 +186,15 @@ func _correr() -> void:
 			break
 	var nuevo: Node = get_first_node_in_group("gestor_filtro")
 	_ver(nuevo != null and nuevo.get_instance_id() != viejo and not paused
-		and nuevo.integridad == nuevo.integridad_maxima and not nuevo.en_practica,
-		"R reinicia el intento limpio y sin repetir la practica")
+		and nuevo.integridad == nuevo.integridad_maxima and not nuevo.tutorial.activo(),
+		"R reinicia el intento limpio y sin repetir el tutorial")
+	await _pulsar(KEY_T)
+	for i in range(10):
+		await process_frame
+	nuevo = get_first_node_in_group("gestor_filtro")
+	_ver(nuevo.tutorial.activo(), "la T vuelve a abrir el tutorial")
+	await _pulsar(KEY_TAB)
+	_ver(not nuevo.tutorial.activo(), "TAB lo salta")
 
 	print("RESULTADO: %d/%d" % [total - fallos, total])
 	quit(1 if fallos > 0 else 0)

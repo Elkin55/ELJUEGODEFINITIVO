@@ -26,8 +26,10 @@ func _ready() -> void:
 	gestor.bloqueo_iniciado.connect(_on_bloqueo)
 	gestor.firewall_caido.connect(_on_caido)
 	gestor.guia_cambiada.connect(_on_guia)
-	gestor.practica_fallada.connect(_on_practica_fallada)
-	gestor.practica_terminada.connect(_on_practica_terminada)
+	var tutorial := gestor.tutorial
+	tutorial.tarjeta_cambiada.connect(_on_tarjeta)
+	tutorial.campos_cambiados.connect(func(campos: Array) -> void: lienzo.resaltar = campos)
+	tutorial.fallado.connect(_on_fallado)
 	Creditos.cambiaron.connect(_on_creditos)
 	_on_creditos(Creditos.total, 0)
 	_on_integridad(gestor.integridad, gestor.integridad_maxima)
@@ -42,9 +44,19 @@ func _process(paso: float) -> void:
 	if gestor == null or not is_instance_valid(gestor):
 		return
 	lienzo.precision = gestor.precision()
-	lienzo.practica = gestor.en_practica
-	lienzo.paso = gestor.paso_practica
+	lienzo.practica = gestor.tutorial.activo()
+	lienzo.fase = _texto_fase()
 	lienzo.actual = _leer_actual()
+
+
+func _texto_fase() -> String:
+	var t := gestor.tutorial
+	match t.fase:
+		TutorialFiltro.Fase.LECCION:
+			return "LECCION %d/%d" % [t.paso + 1, t.total()]
+		TutorialFiltro.Fase.PRUEBA:
+			return "PRUEBA %d/%d" % [t.paso + 1, t.total()]
+	return ""
 
 
 func _leer_actual() -> Dictionary:
@@ -72,7 +84,7 @@ func _on_integridad(actual: int, maxima: int) -> void:
 func _on_nivel(n: int, v: float) -> void:
 	lienzo.nivel = n
 	lienzo.velocidad = v
-	if not gestor.en_practica:
+	if not gestor.tutorial.activo():
 		_mensaje("NIVEL %d" % n, Estilo.CIAN, 1.6)
 
 
@@ -90,17 +102,18 @@ func _on_veredicto(correcto: bool, destino: int, p: PaqueteFiltro) -> void:
 
 func _on_guia(destino: int) -> void:
 	lienzo.guia = destino
-	if destino >= 0:
-		_mensaje("PULSA LA FLECHA: %s" % PaqueteFiltro.NOMBRE_DESTINO[destino],
-			PaqueteFiltro.COLOR_DESTINO[destino], 60.0, PaqueteFiltro.MOTIVOS[destino])
 
 
-func _on_practica_fallada(p: PaqueteFiltro) -> void:
-	_on_guia(p.destino_correcto())
+func _on_tarjeta(datos: Dictionary) -> void:
+	lienzo.tarjeta = datos
+	lienzo.edad_tarjeta = 0.0
+	if not datos.is_empty():
+		lienzo.aviso = ""
 
 
-func _on_practica_terminada() -> void:
-	lienzo.guia = -1
+func _on_fallado(p: PaqueteFiltro) -> void:
+	var bueno: String = PaqueteFiltro.NOMBRE_DESTINO[p.destino_correcto()]
+	_mensaje("NO: VA A %s" % bueno, Estilo.ROJO, 6.0, p.motivo())
 
 
 func _on_escapado(_p: PaqueteFiltro) -> void:

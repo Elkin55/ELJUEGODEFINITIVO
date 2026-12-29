@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/filtro/sala_filtro.gd" id="9_sala"]
 [ext_resource type="Script" path="res://scripts/filtro/manos_operador.gd" id="10_manos"]
 [ext_resource type="PackedScene" path="res://modelos/arms_rig.glb" id="11_brazos"]
+[ext_resource type="Script" path="res://scripts/filtro/tutorial_filtro.gd" id="12_tutorial"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -37,9 +38,14 @@ fog_density = 0.012
 environment = SubResource("Entorno")
 camera_attributes = SubResource("Camara")
 
-[node name="GestorFiltro" type="Node3D" parent="."]
+[node name="GestorFiltro" type="Node3D" parent="." node_paths=PackedStringArray("tutorial")]
 script = ExtResource("4_gestor")
 escena_paquete = ExtResource("5_paquete")
+tutorial = NodePath("../Tutorial")
+
+[node name="Tutorial" type="Node" parent="." node_paths=PackedStringArray("gestor")]
+script = ExtResource("12_tutorial")
+gestor = NodePath("../GestorFiltro")
 
 [node name="Sala" type="Node3D" parent="."]
 script = ExtResource("9_sala")

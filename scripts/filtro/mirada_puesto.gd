@@ -17,11 +17,20 @@ extends Camera3D
 @export var cabeceo_maximo := 3.0    ## grados arriba y abajo
 @export var suavizado := 6.0
 
+## Adonde se vuelve la cabeza cuando el tutorial senala una salida: grados
+## de cabeceo y giro, en el orden de PaqueteFiltro.Destino.
+const HACIA_SALIDA := [Vector2(0, 9), Vector2(4, 0), Vector2(0, -9), Vector2(-2, 0)]
+
 var _base: Vector3
+var _senal := Vector2.ZERO
 
 
 func _ready() -> void:
 	_base = rotation_degrees
+	var gestor := get_tree().get_first_node_in_group("gestor_filtro") as GestorFiltro
+	if gestor != null:
+		gestor.guia_cambiada.connect(func(destino: int) -> void:
+			_senal = HACIA_SALIDA[destino] if destino >= 0 else Vector2.ZERO)
 
 
 func _process(delta: float) -> void:
@@ -32,6 +41,6 @@ func _process(delta: float) -> void:
 	var m := get_viewport().get_mouse_position()
 	var dx := clampf((m.x / v.x - 0.5) * 2.0, -1.0, 1.0)
 	var dy := clampf((m.y / v.y - 0.5) * 2.0, -1.0, 1.0)
-	var deseada := Vector3(_base.x - dy * cabeceo_maximo,
-		_base.y - dx * giro_maximo, _base.z)
+	var deseada := Vector3(_base.x - dy * cabeceo_maximo + _senal.x,
+		_base.y - dx * giro_maximo + _senal.y, _base.z)
 	rotation_degrees = rotation_degrees.lerp(deseada, clampf(delta * suavizado, 0.0, 1.0))

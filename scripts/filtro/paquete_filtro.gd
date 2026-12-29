@@ -51,7 +51,7 @@ const TIPOS := {
 	"json": ["DATOS", "Icono_Datos"],
 }
 
-## La razon de cada salida, para ensenar la regla en la practica y al fallar.
+## La razon de cada salida, para ensenar la regla al fallar.
 const MOTIVOS := [
 	"VIENE DE FUERA A UN PUERTO DE ADMIN",
 	"NO CUMPLE NINGUNA ALERTA: PUEDE PASAR",
@@ -109,7 +109,7 @@ var carga := "json"
 var tamano := 12
 var caso := Caso.LIMPIO_INTERNO
 var resuelto := false
-## En la practica el paquete se para en la mesa y espera a que lo juzguen.
+## En el tutorial el paquete se para en la mesa y espera a que lo juzguen.
 var espera := false
 var _material: StandardMaterial3D
 var _pulso := 0.0
@@ -197,6 +197,10 @@ func es_interno() -> bool:
 
 func es_admin() -> bool:
 	return puerto in PUERTOS_ADMIN
+
+
+func en_mesa() -> bool:
+	return global_position.z >= limite_z
 
 
 func nombre_tipo() -> String:

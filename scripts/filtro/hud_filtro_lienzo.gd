@@ -41,7 +41,10 @@ var aviso := ""
 var detalle := ""
 var guia := -1
 var practica := false
-var paso := 0
+var fase := ""
+var resaltar: Array = []        ## casillas de la ficha que hay que mirar
+var tarjeta: Dictionary = {}
+var edad_tarjeta := 0.0
 var color_aviso := Color.WHITE
 var caido := false
 var pulso := 0.0
@@ -60,6 +63,7 @@ func _ready() -> void:
 
 func _process(p: float) -> void:
 	pulso += p
+	edad_tarjeta += p
 	if rastro > mostrada:
 		rastro = maxf(mostrada, rastro - p * 0.55)
 	if mostrada <= 0.28:
@@ -90,10 +94,12 @@ func _draw() -> void:
 	_encuadre()
 	_creditos()
 	_nivel()
-	_integridad()
+	if not practica:
+		_integridad()   # en el tutorial no hay nada que perder
 	_decision()
 	_regla()
 	_aviso()
+	_tarjeta()
 	if caido:
 		_caido()
 
@@ -126,13 +132,15 @@ func _nivel() -> void:
 	var der := size.x - MARGEN - 2
 	_placa(Rect2(der - 200, MARGEN - 2, 206, 106))
 	if practica:
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "PRACTICA", 12,
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "TUTORIAL", 12,
 			TENUE_CLARO, fina)
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, "%d / 4" % mini(paso + 1, 4),
-			26, Estilo.HUESO, fuerte)
-		Estilo.derecha(self, Vector2(der - 300, MARGEN + 62), 300, "ENTER  SALTAR", 13,
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, fase, 17, Estilo.HUESO, fuerte)
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 62), 300, "TAB  SALTAR", 13,
 			TENUE_CLARO, media)
 		return
+	if nivel == 1:
+		Estilo.derecha(self, Vector2(der - 300, MARGEN + 110), 300, "T  VER TUTORIAL", 12,
+			Estilo.HUESO, media)
 	Estilo.derecha(self, Vector2(der - 300, MARGEN + 6), 300, "NIVEL", 12,
 		TENUE_CLARO, fina)
 	Estilo.derecha(self, Vector2(der - 300, MARGEN + 22), 300, "%02d" % nivel, 26,
@@ -212,6 +220,12 @@ func _decision() -> void:
 		draw_string(media, Vector2(cx, y + 66 + media.get_ascent(14)),
 			String(campo[4]), HORIZONTAL_ALIGNMENT_LEFT, tope, 14,
 			Estilo.HUESO * Color(1, 1, 1, 0.62))
+		if campos.find(campo) in resaltar:
+			# Un marco que late en la casilla que decide esta leccion.
+			var marco := Rect2(cx - 12, y + 5, tope, alto - 11)
+			draw_rect(marco, Estilo.CIAN * Color(1, 1, 1, 0.10))
+			draw_rect(marco, Estilo.CIAN * Color(1, 1, 1, 0.65 + 0.35 * sin(pulso * 5.0)),
+				false, 2.5)
 	for corte in [326.0, 592.0]:
 		draw_line(Vector2(x + corte, y + 14), Vector2(x + corte - 10, y + 84),
 			Estilo.TENUE, 1.0)
@@ -275,6 +289,41 @@ func _aviso() -> void:
 	if detalle != "":
 		Estilo.centrado(self, Vector2(0, y + 33), size.x, detalle, 15, Estilo.HUESO, media)
 	Estilo.centrado(self, Vector2(0, y), size.x, aviso, 24, color_aviso, fuerte)
+
+
+func _tarjeta() -> void:
+	## La explicacion del tutorial, sobre la consola: deja a la vista la
+	## ficha, el paquete y la salida de la que esta hablando.
+	if tarjeta.is_empty():
+		return
+	var entra := clampf(edad_tarjeta / 0.22, 0.0, 1.0)
+	var destino := int(tarjeta.get("destino", -1))
+	var color: Color = PaqueteFiltro.COLOR_DESTINO[destino] if destino >= 0 else Estilo.CIAN
+	var ancho := 860.0
+	var alto := 232.0
+	var x := (size.x - ancho) * 0.5
+	var y := size.y - alto - 60.0 + (1.0 - entra) * 40.0
+	var caja := Rect2(x, y, ancho, alto)
+	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.95 * entra), 20.0)
+	if entra < 1.0:
+		return
+	_contorno(caja, color, 20.0, 2.5)
+	Estilo.texto(self, Vector2(x + 44, y + 16), String(tarjeta["paso"]), 13, color, media)
+	Estilo.texto(self, Vector2(x + 44, y + 34), String(tarjeta["titulo"]), 30,
+		Estilo.HUESO, fuerte)
+	var letra := ThemeDB.fallback_font
+	var lineas: Array = tarjeta["texto"]
+	for i in range(lineas.size()):
+		draw_string(letra, Vector2(x + 44, y + 106 + i * 28), String(lineas[i]),
+			HORIZONTAL_ALIGNMENT_LEFT, ancho - 70, 20, Estilo.HUESO)
+	var brillo := Color(1, 1, 1, 0.72 + 0.28 * sin(pulso * 5.0))
+	var pie := String(tarjeta["pie"])
+	if destino >= 0:
+		pie += ":  " + String(PaqueteFiltro.NOMBRE_DESTINO[destino])
+		var direccion: Vector2 = [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN][destino]
+		_flecha(Vector2(x + 56, y + alto - 24), direccion, 13.0, color * brillo)
+	Estilo.texto(self, Vector2(x + (82 if destino >= 0 else 44), y + alto - 36), pie, 17,
+		color * brillo, fuerte)
 
 
 func _caido() -> void:

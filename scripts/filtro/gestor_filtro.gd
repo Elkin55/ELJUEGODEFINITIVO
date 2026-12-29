@@ -40,10 +40,8 @@ signal nivel_cambiado(nivel: int, velocidad: float)
 signal firewall_caido
 ## Se pulsa una flecha, haya o no paquete. Lo escuchan las manos.
 signal boton_pulsado(destino: int)
-## Practica: destino es la salida que hay que pulsar, o -1 si no hay nadie.
+## Tutorial: destino es la salida que hay que pulsar, o -1 para ninguna.
 signal guia_cambiada(destino: int)
-signal practica_fallada(paquete: PaqueteFiltro)
-signal practica_terminada
 
 ## Proporcion de cada caso. Indexado por el orden del enum Caso de
 ## PaqueteFiltro:
@@ -61,9 +59,6 @@ const PESOS := [3, 2, 2, 2, 2, 3, 3, 1]
 ## Nivel 1 sin casos trampa: nada de admin desde dentro ni de paquetes que
 ## cumplan dos reglas. Primero se aprende la regla y luego la excepcion.
 const PESOS_NIVEL_1 := [2, 2, 0, 2, 1, 2, 3, 0]
-
-## Practica guiada: un caso claro por salida, en el orden de la regla.
-const CASOS_PRACTICA := [6, 5, 3, 0]
 
 ## Que flecha manda a que salida. Mismo orden que el enum Destino.
 const MANDOS := ["ui_left", "ui_up", "ui_right", "ui_down"]
@@ -86,8 +81,7 @@ const SONIDO := preload("res://scripts/audio/sonido_juego.gd")
 @export var intervalo_minimo := 0.95
 @export var reduccion_intervalo := 0.2
 @export var max_en_cinta := 6
-## Cuatro paquetes guiados antes de empezar. No dan ni quitan nada.
-@export var con_practica := true
+@export var tutorial: TutorialFiltro
 
 @export_group("Dificultad y marcador")
 @export var paquetes_por_nivel := 6
@@ -109,15 +103,11 @@ var racha := 0
 var integridad := 100
 var bloqueo := 0.0
 var finalizado := false
-var en_practica := false
-var paso_practica := 0
-
-## Solo la primera vez que se entra: al reintentar ya se sabe jugar.
-static var practica_hecha := false
 
 var _cola: Array[PaqueteFiltro] = []
 var _reloj_spawn := 0.8
 var _resueltos_nivel := 0
+var _listo := false
 
 
 func _ready() -> void:
@@ -126,34 +116,34 @@ func _ready() -> void:
 	# escena. Aqui no hay personaje, asi que lo arranca el gestor. Usa el
 	# del modo sala porque es la misma sala de servidores.
 	SONIDO.iniciar(self, "sala")
-	en_practica = con_practica and not practica_hecha
 	velocidad_actual = velocidad_inicial
 	intervalo_actual = intervalo_inicial
 	integridad = integridad_maxima
 	integridad_cambiada.emit(integridad, integridad_maxima)
 	nivel_cambiado.emit(nivel, velocidad_actual)
+	if TutorialFiltro.pendiente():
+		# Al final del cuadro: el HUD y las manos aun no escuchan.
+		await get_tree().process_frame
+		await get_tree().process_frame
+		tutorial.empezar()
+	_listo = true
 
 
 func _process(delta: float) -> void:
-	if finalizado:
+	if finalizado or not _listo:
 		return
 	if bloqueo > 0.0:
 		bloqueo = maxf(0.0, bloqueo - delta)
 	_limpiar()
 	_reloj_spawn -= delta
-	var tope := 1 if en_practica else max_en_cinta
-	if _reloj_spawn <= 0.0 and _cola.size() < tope:
+	if not tutorial.activo() and _reloj_spawn <= 0.0 and _cola.size() < max_en_cinta:
 		_reloj_spawn = intervalo_actual
-		_generar()
-	if en_practica:
-		_guiar()
-		if Input.is_action_just_pressed("ui_accept"):
-			terminar_practica()
+		_generar(_sortear_caso())
 	_leer_mando()
 
 
 # ------------------------------------------------------------------ cinta
-func _generar() -> void:
+func _generar(caso: int) -> void:
 	if escena_paquete == null:
 		push_warning("[filtro] falta la escena del paquete")
 		return
@@ -163,11 +153,8 @@ func _generar() -> void:
 		return
 	add_child(p)
 	p.global_position = inicio_cinta
-	if en_practica:
-		p.espera = true
-		p.componer(CASOS_PRACTICA[paso_practica], velocidad_maxima, limite_z)
-	else:
-		p.componer(_sortear_caso(), velocidad_actual, limite_z)
+	p.espera = tutorial.activo()
+	p.componer(caso, velocidad_maxima if p.espera else velocidad_actual, limite_z)
 	p.escapo.connect(_on_escapo)
 	_cola.append(p)
 
@@ -216,50 +203,45 @@ func cola_visible() -> Array[PaqueteFiltro]:
 	return salida
 
 
-# --------------------------------------------------------------- practica
-var _guia := -1
+# --------------------------------------------------------------- tutorial
+func hay_paquetes() -> bool:
+	return not _cola.is_empty()
 
 
-func _guiar() -> void:
-	var p := en_puesto()
-	var nueva := p.destino_correcto() if p != null else -1
-	if nueva != _guia:
-		_guia = nueva
-		guia_cambiada.emit(nueva)
-
-
-func terminar_practica() -> void:
-	## Al acabar los cuatro pasos o al saltarla con ENTER.
-	if not en_practica:
+func traer(caso: int) -> void:
+	## Un paquete para el tutorial: llega deprisa y espera en la mesa.
+	if _reloj_spawn > 0.0:
 		return
-	en_practica = false
-	practica_hecha = true
+	_generar(caso)
+
+
+func guiar(destino: int) -> void:
+	guia_cambiada.emit(destino)
+
+
+func empezar_turno() -> void:
+	## Lo llama el tutorial al acabar: mesa limpia y a jugar.
 	for p in _cola:
 		if is_instance_valid(p) and not p.resuelto:
 			p.resuelto = true
 			p.queue_free()
 	_cola.clear()
-	_guia = -1
-	guia_cambiada.emit(-1)
 	_reloj_spawn = 1.2
-	practica_terminada.emit()
 	nivel_cambiado.emit(nivel, velocidad_actual)
 
 
-func _juzgar_practica(p: PaqueteFiltro, destino: int) -> void:
-	## Fallar aqui no cuesta nada: el paquete sigue esperando.
-	if destino != p.destino_correcto():
+func _juzgar_en_tutorial(p: PaqueteFiltro, destino: int) -> void:
+	## Aqui nada suma ni resta. Si se falla, el paquete sigue esperando.
+	var correcto := destino == p.destino_correcto()
+	if correcto:
+		p.resolver(destino, true)
+		_cola.erase(p)
+		_reloj_spawn = 0.9
+		SONIDO.emitir(self, "confirmar")
+		veredicto_resuelto.emit(true, destino, p)
+	else:
 		SONIDO.emitir(self, "error", 0.95)
-		practica_fallada.emit(p)
-		return
-	p.resolver(destino, true)
-	_cola.erase(p)
-	SONIDO.emitir(self, "confirmar")
-	veredicto_resuelto.emit(true, destino, p)
-	paso_practica += 1
-	_reloj_spawn = 0.7
-	if paso_practica >= CASOS_PRACTICA.size():
-		terminar_practica()
+	tutorial.juzgado(p, correcto)
 
 
 # --------------------------------------------------------------- decision
@@ -281,8 +263,9 @@ func _leer_mando() -> void:
 
 
 func juzgar(p: PaqueteFiltro, destino: int) -> void:
-	if en_practica:
-		_juzgar_practica(p, destino)
+	if tutorial.activo():
+		if tutorial.admite(p):
+			_juzgar_en_tutorial(p, destino)
 		return
 	var correcto := destino == p.destino_correcto()
 	p.resolver(destino, correcto)
