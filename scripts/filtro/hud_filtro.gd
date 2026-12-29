@@ -53,8 +53,8 @@ func _leer_cola() -> Array[Dictionary]:
 		var p: PaqueteFiltro = lista[i]
 		salida.append({
 			"corta": "%s:%d" % [p.origen, p.puerto],
-			"avance": clampf(inverse_lerp(gestor.inicio_cinta.x, gestor.limite_x,
-				p.global_position.x), 0.0, 1.0),
+			"avance": clampf(inverse_lerp(gestor.inicio_cinta.z, gestor.limite_z,
+				p.global_position.z), 0.0, 1.0),
 			"en_puesto": p == en_puesto,
 		})
 	return salida
@@ -85,14 +85,16 @@ func _on_nivel(n: int, v: float) -> void:
 	_mensaje("NIVEL %d" % n, Estilo.CIAN, 1.6)
 
 
-func _on_veredicto(correcto: bool, bloqueado: bool, _p: PaqueteFiltro) -> void:
+func _on_veredicto(correcto: bool, destino: int, p: PaqueteFiltro) -> void:
 	if correcto:
-		_mensaje("BLOQUEADO" if bloqueado else "PERMITIDO", Estilo.CIAN, 0.7)
+		var color: Color = PaqueteFiltro.COLOR_DESTINO[destino]
+		_mensaje(PaqueteFiltro.NOMBRE_DESTINO[destino], color, 0.7)
 	else:
-		# Decir QUE se hizo mal, no solo que se fallo: si no, el jugador
-		# no aprende la regla, solo aprende que perdio.
-		var texto := "ERA TRAFICO LEGITIMO" if bloqueado else "ERA UNA AMENAZA"
-		_mensaje(texto, Estilo.ROJO, 1.3)
+		# Decir cual ERA la salida buena, no solo que se fallo: con cuatro
+		# destinos, "has fallado" no ensena nada; el nombre del destino
+		# correcto es lo unico que deja aprender la regla.
+		var bueno: String = PaqueteFiltro.NOMBRE_DESTINO[p.destino_correcto()]
+		_mensaje("ERA %s" % bueno, Estilo.ROJO, 1.3)
 
 
 func _on_escapado(_p: PaqueteFiltro) -> void:

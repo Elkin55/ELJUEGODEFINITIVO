@@ -21,10 +21,11 @@ extends Control
 ##   centro             aviso del ultimo veredicto
 
 const MARGEN := 42.0
-const ANCHO_VIDA := 360.0
+const ANCHO_VIDA := 280.0
 const ALTO_VIDA := 20.0
 const VIDA_POR_TROZO := 10
-const ANCHO_FICHA := 152.0
+## Cabe la peor cabecera: una IP de quince cifras y un puerto de cuatro.
+const ANCHO_FICHA := 222.0
 const ALTO_FICHA := 40.0
 const HUECO_FICHA := 9.0
 const EN_COLA := 5
@@ -188,7 +189,7 @@ func _integridad() -> void:
 			Estilo.tajada(self, caja, lleno_rastro, Color(0.85, 0.12, 0.22, 0.85), 8.0)
 		if lleno > 0.0:
 			Estilo.tajada(self, caja, lleno, color, 8.0)
-	Estilo.texto(self, Vector2(x + ANCHO_VIDA + 26, y - 8), "%03d" % integridad, 34,
+	Estilo.texto(self, Vector2(x + ANCHO_VIDA + 18, y - 8), "%03d" % integridad, 34,
 		color, fuerte)
 
 
@@ -198,23 +199,24 @@ func _decision() -> void:
 	## porque la regla se decide mirando DOS campos, y hay que poder
 	## saltar de uno a otro sin releer.
 	var ancho := 720.0
+	var alto := 136.0
 	var x: float = (size.x - ancho) * 0.5
-	var y := size.y - MARGEN - 148.0
-	var caja := Rect2(Vector2(x, y), Vector2(ancho, 104.0))
+	var y := size.y - MARGEN - 180.0
+	var caja := Rect2(Vector2(x, y), Vector2(ancho, alto))
 
 	if actual.is_empty():
 		Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.6), 20.0)
 		_contorno(caja, Estilo.TENUE, 20.0, 1.0)
-		Estilo.centrado(self, Vector2(x, y + 32), ancho, "SIN PAQUETE EN EL PUESTO",
+		Estilo.centrado(self, Vector2(x, y + 48), ancho, "SIN PAQUETE EN EL PUESTO",
 			18, Estilo.APAGADO, media)
-		Estilo.centrado(self, Vector2(x, y + 60), ancho,
+		Estilo.centrado(self, Vector2(x, y + 76), ancho,
 			"ESPERA AL SIGUIENTE", 13, Estilo.TENUE, fina)
 		return
 
 	var acento := Estilo.CIAN if bloqueo <= 0.0 else Estilo.ROJO
 	Estilo.tajada(self, caja, 1.0, Estilo.NEGRO * Color(1, 1, 1, 0.86), 20.0)
 	_contorno(caja, acento, 20.0, 2.0)
-	Estilo.tajada(self, Rect2(x, y, 7.0, 104.0), 1.0, acento, 20.0)
+	Estilo.tajada(self, Rect2(x, y, 7.0, alto), 1.0, acento, 20.0)
 	Estilo.texto(self, Vector2(x + 34, y + 8), "EN DECISION", 11, Estilo.APAGADO, fina)
 
 	# Tres campos con su etiqueta encima. Los anchos NO son iguales: una
@@ -234,28 +236,62 @@ func _decision() -> void:
 			String(campo[3]), HORIZONTAL_ALIGNMENT_LEFT, float(campo[1]), 22,
 			Estilo.HUESO)
 
-	# Las dos acciones, siempre en el mismo sitio y con el mismo color.
-	Estilo.texto(self, Vector2(x + 34, y + 80), "CLIC IZQ  BLOQUEAR", 13,
-		Estilo.ROJO * Color(1, 1, 1, 0.9), media)
-	Estilo.derecha(self, Vector2(x + ancho - 240, y + 80), 206.0,
-		"PASAR  CLIC DER", 13, Estilo.CIAN * Color(1, 1, 1, 0.9), media)
+	# Las cuatro salidas, en el mismo orden fisico que las flechas del
+	# teclado y cada una del color de su rampa en el escenario. Lo que se
+	# acaba memorizando es el color y la direccion, no el texto.
+	var salidas := [
+		[Vector2(-1, 0), "CUARENTENA"],
+		[Vector2(0, -1), "RED INTERNA"],
+		[Vector2(1, 0), "CIFRADO"],
+		[Vector2(0, 1), "INCINERAR"],
+	]
+	var paso := (ancho - 48.0) / 4.0
+	for i in range(salidas.size()):
+		var cx: float = x + 34.0 + paso * i
+		var col: Color = PaqueteFiltro.COLOR_DESTINO[i]
+		if bloqueo > 0.0:
+			col = col.darkened(0.55)
+		_flecha(Vector2(cx + 10, y + 100), salidas[i][0] as Vector2, 9.0, col)
+		Estilo.texto(self, Vector2(cx + 26, y + 90), String(salidas[i][1]), 12, col, media)
 
 	if bloqueo > 0.0:
 		# El castigo se ve: una barra que se vacia sobre el bloque.
 		var parte := clampf(bloqueo / bloqueo_total, 0.0, 1.0)
-		Estilo.tajada(self, Rect2(x, y + 104.0, ancho, 5.0), parte, Estilo.ROJO, 10.0)
-		Estilo.centrado(self, Vector2(x, y + 112), ancho, "PUESTO BLOQUEADO", 12,
+		Estilo.tajada(self, Rect2(x, y + alto, ancho, 5.0), parte, Estilo.ROJO, 10.0)
+		Estilo.centrado(self, Vector2(x, y + alto + 8), ancho, "PUESTO BLOQUEADO", 12,
 			Estilo.ROJO, fina)
+
+
+func _flecha(centro: Vector2, direccion: Vector2, tam: float, color: Color) -> void:
+	## Dibujada, no escrita. Las flechas como caracter dependen de que la
+	## fuente las traiga, y la del HUD no cubre las cuatro.
+	var lado := Vector2(-direccion.y, direccion.x)
+	draw_colored_polygon(PackedVector2Array([
+		centro + direccion * tam,
+		centro - direccion * tam * 0.6 + lado * tam * 0.82,
+		centro - direccion * tam * 0.6 - lado * tam * 0.82,
+	]), color)
 
 
 func _regla() -> void:
 	var der := size.x - MARGEN - 2
-	Estilo.derecha(self, Vector2(der - 700, size.y - MARGEN - 44), 700,
-		"BLOQUEA:  EJECUTABLES  ·  ADMIN DESDE FUERA", 13,
-		Estilo.HUESO * Color(1, 1, 1, 0.72), fina)
-	Estilo.derecha(self, Vector2(der - 700, size.y - MARGEN - 24), 700,
-		"TODO LO DEMAS PASA        ESC  PAUSA", 13,
-		Estilo.HUESO * Color(1, 1, 1, 0.55), fina)
+	# La regla, en el mismo orden de prioridad en que la aplica el codigo.
+	# Una clausula por linea: en una sola linea se metia debajo del bloque
+	# de decision y se recortaba, y ademas asi el orden se lee de arriba
+	# abajo. Cada una lleva el color de su salida.
+	var lineas := [
+		["1  EJECUTABLE: INCINERAR", PaqueteFiltro.Destino.INCINERADOR],
+		["2  ADMIN DE FUERA: CUARENTENA", PaqueteFiltro.Destino.CUARENTENA],
+		["3  CERT, KEY O PEM: CIFRADO", PaqueteFiltro.Destino.CIFRADO],
+		["4  LO DEMAS: RED INTERNA", PaqueteFiltro.Destino.RED],
+	]
+	var y := size.y - MARGEN - 136.0
+	for i in range(lineas.size()):
+		var color: Color = PaqueteFiltro.COLOR_DESTINO[int(lineas[i][1])]
+		Estilo.derecha(self, Vector2(der - 360, y + i * 23.0), 360,
+			String(lineas[i][0]), 13, color, media)
+	Estilo.derecha(self, Vector2(der - 360, size.y - MARGEN - 30), 360,
+		"PUERTOS DE ADMIN: 22, 445, 3389", 12, Estilo.APAGADO, media)
 
 
 func _aviso() -> void:

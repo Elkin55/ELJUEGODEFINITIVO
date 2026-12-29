@@ -26,8 +26,8 @@ const DURACION_VISTA := 6.5
 const ZONAS := [
 	{
 		"num": "01", "nombre": "FILTRO PERIMETRAL",
-		"texto": "Lee la cabecera. Deja pasar lo limpio, quema lo demas.",
-		"modo": "3RA PERSONA", "amenaza": "MEDIA",
+		"texto": "Lee la cabecera y manda cada paquete a su salida.",
+		"modo": "1RA PERSONA", "amenaza": "MEDIA",
 		"color": Color(0.0, 0.94, 0.82),
 	},
 	{
