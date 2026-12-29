@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dcxyitw8u5by1"]
 
 [ext_resource type="Script" uid="uid://beoviw0kf8oci" path="res://scripts/filtro/paquete_filtro.gd" id="1_hs42m"]
+[ext_resource type="FontFile" path="res://fuentes/BarlowCondensed-Bold.ttf" id="2_letra"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_o2wpa"]
 size = Vector3(0.74, 0.14, 0.56)
@@ -32,5 +33,6 @@ pixel_size = 0.0036
 billboard = 1
 no_depth_test = true
 text = "DOCUMENTO"
-font_size = 48
+font = ExtResource("2_letra")
+font_size = 60
 outline_size = 14

@@ -4,6 +4,7 @@ extends Node3D
 ## respira y la boca elegida se enciende cuando le llega un paquete.
 
 const LUCES := ["LuzCuarentena", "LuzRed", "LuzCifrado", "LuzHorno"]
+const VELOCIDAD_MENU := 1.6
 const PASO_LISTONES := 0.5   ## separacion entre listones en el modelo
 
 @export var energia_base := 0.9
@@ -27,14 +28,17 @@ func _ready() -> void:
 	listones = find_child("Cinta_Listones", true, false)
 	_origen = listones.position
 	gestor = get_tree().get_first_node_in_group("gestor_filtro") as GestorFiltro
+	if gestor == null:
+		return     # en el menu la sala va suelta, solo de fondo
 	gestor.veredicto_resuelto.connect(_on_veredicto)
 	gestor.guia_cambiada.connect(func(destino: int) -> void: _guia = destino)
 
 
 func _process(delta: float) -> void:
 	_reloj += delta
-	if not gestor.finalizado:
-		_avance = fmod(_avance + gestor.velocidad_actual * delta, PASO_LISTONES)
+	if gestor == null or not gestor.finalizado:
+		var velocidad := gestor.velocidad_actual if gestor != null else VELOCIDAD_MENU
+		_avance = fmod(_avance + velocidad * delta, PASO_LISTONES)
 		listones.position = _origen + Vector3.BACK * _avance
 	for i in range(luces.size()):
 		var meta := energia_base
@@ -46,6 +50,10 @@ func _process(delta: float) -> void:
 
 
 func _on_veredicto(_correcto: bool, destino: int, _p: PaqueteFiltro) -> void:
+	encender(destino)
+
+
+func encender(destino: int) -> void:
 	# El paquete tarda en llegar a la boca: la luz lo espera.
 	var t := create_tween()
 	t.tween_interval(0.35)

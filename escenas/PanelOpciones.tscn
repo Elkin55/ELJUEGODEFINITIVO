@@ -17,7 +17,7 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.03, 0.04, 0.06, 0.94)
+color = Color(0.075, 0.095, 0.135, 0.97)
 
 [node name="Lienzo" type="Control" parent="."]
 layout_mode = 1

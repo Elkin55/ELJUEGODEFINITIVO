@@ -58,7 +58,7 @@ func mostrar() -> void:
 	for nodo in get_tree().get_nodes_in_group("hud"):
 		if nodo is CanvasLayer:
 			nodo.hide()
-	caja.configurar(false, "ZONA 01 / FILTRO PERIMETRAL", _filas(),
+	caja.configurar(false, "Zona 01, filtro perimetral", _filas(),
 		"El firewall ha caído por errores y archivos sin revisar. Si dudas con la regla, pulsa T y repasa el tutorial.",
 		Creditos.total)
 	caja.show()
@@ -73,12 +73,12 @@ func _filas() -> Array:
 	## fallo. Uno es juzgar mal y el otro no llegar a juzgar, y el modo
 	## los castiga distinto, asi que el balance tiene que distinguirlos.
 	return [
-		["VEREDICTOS CORRECTOS", "%02d" % gestor.aciertos],
-		["VEREDICTOS ERRONEOS", "%02d" % gestor.errores],
-		["PAQUETES SIN REVISAR", "%02d" % gestor.escapados],
-		["PRECISION", "%d%%" % roundi(gestor.precision() * 100.0)],
-		["NIVEL ALCANZADO", "%02d" % gestor.nivel],
-		["TIEMPO EN EL PUESTO", _tiempo(tiempo)],
+		["Archivos bien enviados", "%02d" % gestor.aciertos],
+		["Archivos mal enviados", "%02d" % gestor.errores],
+		["Archivos sin revisar", "%02d" % gestor.escapados],
+		["Precisión", "%d%%" % roundi(gestor.precision() * 100.0)],
+		["Nivel alcanzado", "%02d" % gestor.nivel],
+		["Tiempo en el puesto", _tiempo(tiempo)],
 	]
 
 
