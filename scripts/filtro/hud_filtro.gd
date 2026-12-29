@@ -29,7 +29,6 @@ func _ready() -> void:
 	var tutorial := gestor.tutorial
 	tutorial.tarjeta_cambiada.connect(_on_tarjeta)
 	tutorial.campos_cambiados.connect(func(campos: Array) -> void: lienzo.resaltar = campos)
-	tutorial.fallado.connect(_on_fallado)
 	Creditos.cambiaron.connect(_on_creditos)
 	_on_creditos(Creditos.total, 0)
 	_on_integridad(gestor.integridad, gestor.integridad_maxima)
@@ -45,18 +44,11 @@ func _process(paso: float) -> void:
 		return
 	lienzo.precision = gestor.precision()
 	lienzo.practica = gestor.tutorial.activo()
-	lienzo.fase = _texto_fase()
+	lienzo.pasos = gestor.tutorial.PASOS.size()
+	lienzo.paso = gestor.tutorial.paso
+	lienzo.aprendidas = gestor.tutorial.aprendidas
+	lienzo.ficha_completa = gestor.tutorial.ficha_completa()
 	lienzo.actual = _leer_actual()
-
-
-func _texto_fase() -> String:
-	var t := gestor.tutorial
-	match t.fase:
-		TutorialFiltro.Fase.LECCION:
-			return "LECCION %d/%d" % [t.paso + 1, t.total()]
-		TutorialFiltro.Fase.PRUEBA:
-			return "PRUEBA %d/%d" % [t.paso + 1, t.total()]
-	return ""
 
 
 func _leer_actual() -> Dictionary:
@@ -91,7 +83,11 @@ func _on_nivel(n: int, v: float) -> void:
 func _on_veredicto(correcto: bool, destino: int, p: PaqueteFiltro) -> void:
 	if correcto:
 		var color: Color = PaqueteFiltro.COLOR_DESTINO[destino]
-		_mensaje(PaqueteFiltro.NOMBRE_DESTINO[destino], color, 0.7)
+		var nombre: String = PaqueteFiltro.NOMBRE_DESTINO[destino]
+		if gestor.tutorial.activo():
+			_mensaje("¡BIEN!  A %s" % nombre, color, 1.4)
+		else:
+			_mensaje(nombre, color, 0.7)
 	else:
 		# Decir cual ERA la salida buena, no solo que se fallo: con cuatro
 		# destinos, "has fallado" no ensena nada; el nombre del destino
@@ -109,11 +105,6 @@ func _on_tarjeta(datos: Dictionary) -> void:
 	lienzo.edad_tarjeta = 0.0
 	if not datos.is_empty():
 		lienzo.aviso = ""
-
-
-func _on_fallado(p: PaqueteFiltro) -> void:
-	var bueno: String = PaqueteFiltro.NOMBRE_DESTINO[p.destino_correcto()]
-	_mensaje("NO: VA A %s" % bueno, Estilo.ROJO, 6.0, p.motivo())
 
 
 func _on_escapado(_p: PaqueteFiltro) -> void:

@@ -89,27 +89,42 @@ func _correr() -> void:
 		suelto.free()
 	_ver(con_icono, "los 13 tipos de archivo tienen icono")
 
-	# Tutorial completo: presentacion, lecciones, prueba y cierre.
+	# Tutorial completo: bienvenida, pasos con y sin guia, y cierre.
 	var tuto: Node = g.tutorial
 	var fases: Dictionary = tuto.Fase
-	_ver(tuto.fase == fases.PRESENTACION, "el tutorial empieza por la presentacion")
+	var tarjetas: Array[Dictionary] = []
+	tuto.tarjeta_cambiada.connect(func(d: Dictionary) -> void:
+		if not d.is_empty(): tarjetas.append(d))
+	_ver(tuto.fase == fases.BIENVENIDA, "el tutorial empieza por la bienvenida")
 	await _pulsar(KEY_ENTER)
-	var vistas := {}
-	for leccion in range(4):
+	var explicadas := {}
+	var gradual := true
+	for i in range(tuto.PASOS.size()):
 		var p := await _esperar_mesa(g)
-		vistas[p.destino_correcto()] = true
-		if leccion == 0:
+		var bueno: int = p.destino_correcto()
+		if tuto.es_leccion():
+			explicadas[bueno] = true
+			gradual = gradual and tarjetas[-1].get("destino", -1) == bueno
+		else:
+			# La practica solo pregunta lo ya explicado, y no lo chiva.
+			gradual = gradual and explicadas.has(bueno) and not tarjetas[-1].has("destino")
+		gradual = gradual and (tuto.ficha_completa() or not (p.es_admin() and not p.es_interno()))
+		if i == 2:
 			await _pulsar(KEY_UP)
-			_ver(not p.resuelto and g.integridad == g.integridad_maxima and g.errores == 0,
-				"fallar en el tutorial no cuesta nada")
-		await _pulsar(TECLAS[p.destino_correcto()])
-	_ver(vistas.size() == 4 and tuto.fase == fases.AVISO_PRUEBA,
-		"cuatro lecciones, una por salida")
-	await _pulsar(KEY_ENTER)
-	for prueba in range(4):
-		var p := await _esperar_mesa(g)
-		await _pulsar(TECLAS[p.destino_correcto()])
-	_ver(tuto.fase == fases.FINAL, "la prueba final se supera con cuatro aciertos")
+			_ver(not p.resuelto and g.integridad == g.integridad_maxima and g.errores == 0
+				and tarjetas[-1].get("destino", -1) == bueno,
+				"fallar en el tutorial no cuesta nada y explica la salida")
+		if i == 3:
+			for cuadro in range(60 * 19):
+				await process_frame
+			_ver(tarjetas[-1].get("destino", -1) == bueno, "si se duda mucho, llega la ayuda")
+		await _pulsar(TECLAS[bueno])
+	_ver(explicadas.size() == 4 and gradual, "cada salida se explica antes de preguntarla")
+	_ver(tuto.fase == fases.FINAL, "se llega al final acertando todos los pasos")
+	var palabras := 0
+	for d in tarjetas:
+		palabras = maxi(palabras, (d["texto"] + " " + d["detalle"]).split(" ", false).size())
+	_ver(palabras <= 16, "ningun mensaje pasa de 16 palabras (maximo %d)" % palabras)
 	await _pulsar(KEY_ENTER)
 	_ver(not tuto.activo() and g.aciertos == 0 and not tuto.pendiente(),
 		"el tutorial termina, no puntua y queda guardado")

@@ -59,7 +59,7 @@ func mostrar() -> void:
 		if nodo is CanvasLayer:
 			nodo.hide()
 	caja.configurar(false, "ZONA 01 / FILTRO PERIMETRAL", _filas(),
-		"Han entrado demasiados paquetes sin revisar. Vuelve al puesto y lee las cabeceras antes de decidir.",
+		"El firewall ha caído por errores y archivos sin revisar. Si dudas con la regla, pulsa T y repasa el tutorial.",
 		Creditos.total)
 	caja.show()
 	caja.modulate.a = 0.0
@@ -120,6 +120,9 @@ func _input(evento: InputEvent) -> void:
 		KEY_DOWN, KEY_S:
 			caja.mover_foco(true)
 		KEY_R:
+			_reintentar()
+		KEY_T:
+			TutorialFiltro.repetir = true
 			_reintentar()
 		KEY_ESCAPE:
 			_salir()

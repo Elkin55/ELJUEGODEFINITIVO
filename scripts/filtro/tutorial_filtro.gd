@@ -3,98 +3,74 @@ class_name TutorialFiltro
 
 ## El tutorial de la zona 01 (filtro perimetral).
 ##
-## Ensena la regla con paquetes de verdad y no con una pantalla de texto:
-## el paquete llega, se para en la mesa y ESPERA. Mientras, una tarjeta
-## explica que es, que hay que mirar en la ficha y POR QUE va a esa
-## salida. La leccion se cierra pulsando la flecha, que es lo mismo que se
-## hara despues jugando.
+## Ensena la regla jugando, con cuatro criterios:
 ##
-## Tres partes:
-##   1. presentacion: que hace un firewall y donde se lee la ficha;
-##   2. cuatro lecciones, una por salida y en el orden de la regla;
-##   3. prueba sin ayudas, con los dos casos que mas confunden. Al fallar
-##      se explica el motivo y se repite: aqui no se pierde nada.
+##   1. Hacer antes que leer: cada leccion es un paquete de verdad que
+##      llega, se para en la mesa y ESPERA a que se pulse la flecha.
+##   2. Una idea cada vez: primero solo importa QUE ES el archivo. El
+##      origen y lo que pide no aparecen hasta la leccion que los usa, y
+##      la regla de la esquina va creciendo con lo aprendido.
+##   3. Pocas palabras: una frase que dice que es y otra que dice por que.
+##   4. La ayuda llega si hace falta: en la practica se decide sin guia.
+##      Si se duda un rato se resalta la casilla que decide, y al fallar o
+##      seguir dudando se explica ESE paquete. Aqui no se pierde nada.
 ##
 ## Se guarda en user:// que ya se completo, para no repetirlo cada vez que
-## se abre el juego. En el nivel 1 se puede volver a pedir con la T.
+## se abre el juego. Se vuelve a pedir con la T, en el nivel 1 o en la
+## pantalla de resultado.
 
 signal tarjeta_cambiada(datos: Dictionary)
-## Casillas de la ficha que hay que mirar: 0 que es, 1 origen, 2 puerto.
+## Casillas de la ficha que hay que mirar: 0 que es, 1 origen, 2 que pide.
 signal campos_cambiados(campos: Array)
-signal fallado(paquete: PaqueteFiltro)
 
-enum Fase { PRESENTACION, LECCION, AVISO_PRUEBA, PRUEBA, FINAL, FUERA }
+enum Fase { BIENVENIDA, PASOS, FINAL, FUERA }
 
 const ARCHIVO := "user://filtro.cfg"
+## Subirla cuando el tutorial cambie tanto que valga la pena verlo otra vez.
+const VERSION := 2
 
-const PRESENTACION := {
-	"paso": "TUTORIAL", "titulo": "Tú eres el firewall",
-	"texto": [
-		"Por la cinta llegan archivos que quieren entrar a la red.",
-		"Lee la ficha de arriba: qué es, de dónde viene y a qué puerto va.",
-		"Después mándalo a su salida con las flechas del teclado.",
-	],
-	"pie": "ENTER  EMPEZAR",
+const BIENVENIDA := {
+	"texto": "Tú eres el firewall",
+	"detalle": "Decide a dónde va cada archivo que llega.",
+	"tecla": "ENTER",
 }
-
-## El caso es el del enum PaqueteFiltro.Caso que genera el paquete.
-const LECCIONES := [
-	{
-		"caso": 6, "campos": [0], "titulo": "Los programas se queman",
-		"texto": [
-			"Un programa puede dar órdenes al equipo. Así entran los virus.",
-			"Aunque venga de dentro, no te fíes: siempre al INCINERADOR.",
-			"Son programas: .exe  .bat  .scr  .dll",
-		],
-	},
-	{
-		"caso": 5, "campos": [1, 2], "titulo": "Alguien de fuera quiere mandar",
-		"texto": [
-			"Los puertos de ADMIN sirven para controlar un equipo a distancia.",
-			"Si alguien DE FUERA llama a uno, puede ser un intruso.",
-			"Las dos cosas juntas, DE FUERA + ADMIN: a CUARENTENA.",
-		],
-	},
-	{
-		"caso": 3, "campos": [0], "titulo": "Las llaves se protegen",
-		"texto": [
-			"Una llave o un certificado abre puertas y demuestra quién eres.",
-			"Si alguien los copia, puede hacerse pasar por ti.",
-			"No son peligrosos, son valiosos: a CIFRADO.",
-		],
-	},
-	{
-		"caso": 0, "campos": [0, 1, 2], "titulo": "Lo demás puede pasar",
-		"texto": [
-			"No es un programa, no es una llave y nadie de fuera pide ADMIN.",
-			"Es trabajo normal: documentos, imágenes, páginas web y datos.",
-			"Si no salta ninguna alerta: a la RED INTERNA.",
-		],
-	},
-]
-
-const AVISO_PRUEBA := {
-	"paso": "PRUEBA FINAL", "titulo": "Ahora tú, sin ayudas",
-	"texto": [
-		"Cuatro archivos más. Hazte siempre las preguntas en este orden:",
-		"¿Es un programa?  ¿De fuera y a ADMIN?  ¿Es una llave?",
-		"Si todo es NO, a la red. Si fallas, te explico por qué.",
-	],
-	"pie": "ENTER  EMPEZAR LA PRUEBA",
-}
-
-## Admin desde dentro (pasa) y ejecutable que ademas pide admin (se
-## quema) son los dos que mas se fallan: mejor fallarlos aqui.
-const CASOS_PRUEBA := [4, 2, 5, 7]
-
 const FINAL := {
-	"paso": "TUTORIAL COMPLETO", "titulo": "Listo para tu turno",
-	"texto": [
-		"Desde ahora la cinta no espera y cada error daña el firewall.",
-		"La regla está siempre abajo a la derecha, por si dudas.",
-		"Si un archivo se escapa duele menos que mandarlo mal.",
-	],
-	"pie": "ENTER  EMPEZAR EL TURNO",
+	"texto": "¡Listo para tu turno!",
+	"detalle": "Ahora la cinta no espera y cada error daña el firewall.",
+	"tecla": "ENTER",
+}
+const PREGUNTA := {
+	"texto": "¿A dónde va?",
+	"detalle": "Decide tú. La regla está abajo a la derecha.",
+}
+
+## Un paquete por paso. `caso` es el de PaqueteFiltro.Caso. Los que llevan
+## `leccion` se explican; el resto se deciden sin guia. La primera practica
+## llega tras dos lecciones y la ultima mezcla las cuatro salidas con los
+## casos que mas confunden: de fuera pero normal, y admin desde dentro.
+const PASOS := [
+	{"caso": 6, "leccion": true},
+	{"caso": 3, "leccion": true},
+	{"caso": 4},
+	{"caso": 6},
+	{"caso": 0, "leccion": true},
+	{"caso": 5, "leccion": true},
+	{"caso": 1},
+	{"caso": 5},
+	{"caso": 2},
+	{"caso": 7},
+]
+## Primer paso en el que la ficha ensena de donde viene y que pide.
+const PASO_FICHA_COMPLETA := 5
+
+## Segundos de duda en la practica antes de cada ayuda.
+const PISTA_CASILLA := 8.0
+const PISTA_COMPLETA := 18.0
+
+const ARTICULOS := {
+	"PROGRAMA": "Es un PROGRAMA", "LLAVE": "Es una LLAVE",
+	"CERTIFICADO": "Es un CERTIFICADO", "DOCUMENTO": "Es un DOCUMENTO",
+	"IMAGEN": "Es una IMAGEN", "PÁGINA WEB": "Es una PÁGINA WEB", "DATOS": "Son DATOS",
 }
 
 ## Lo pone la tecla T: el proximo arranque lleva tutorial aunque ya conste
@@ -105,7 +81,10 @@ static var repetir := false
 
 var fase := Fase.FUERA
 var paso := 0
-var _abierta := false   ## la tarjeta de la leccion ya esta en pantalla
+var aprendidas: Array[int] = []   ## salidas ya explicadas, para la regla
+var _abierta := false             ## el paquete ya esta en la mesa, a la espera
+var _duda := 0.0
+var _ayudas := 0
 
 
 static func pendiente() -> bool:
@@ -114,84 +93,132 @@ static func pendiente() -> bool:
 	var datos := ConfigFile.new()
 	if datos.load(ARCHIVO) != OK:
 		return true
-	return not bool(datos.get_value("tutorial", "hecho", false))
+	return int(datos.get_value("tutorial", "version", 0)) < VERSION
 
 
 func activo() -> bool:
 	return fase != Fase.FUERA
 
 
+func ficha_completa() -> bool:
+	return not activo() or paso >= PASO_FICHA_COMPLETA
+
+
+func es_leccion() -> bool:
+	return fase == Fase.PASOS and PASOS[paso].has("leccion")
+
+
 func empezar() -> void:
 	repetir = false
-	fase = Fase.PRESENTACION
+	fase = Fase.BIENVENIDA
 	paso = 0
-	tarjeta_cambiada.emit(PRESENTACION)
-	campos_cambiados.emit([0, 1, 2])
+	aprendidas.clear()
+	tarjeta_cambiada.emit(BIENVENIDA)
 
 
-func total() -> int:
-	return LECCIONES.size() if fase == Fase.LECCION else CASOS_PRUEBA.size()
-
-
-func _process(_delta: float) -> void:
-	if fase != Fase.LECCION and fase != Fase.PRUEBA:
+func _process(delta: float) -> void:
+	if fase != Fase.PASOS:
 		return
 	if not gestor.hay_paquetes():
-		gestor.traer(LECCIONES[paso]["caso"] if fase == Fase.LECCION else CASOS_PRUEBA[paso])
+		gestor.traer(PASOS[paso]["caso"])
 		return
 	var p := gestor.en_puesto()
-	if fase == Fase.LECCION and not _abierta and p != null and p.en_mesa():
-		_abrir_leccion(p)
+	if p == null or not p.en_mesa():
+		return
+	if not _abierta:
+		_presentar(p)
+	elif not es_leccion():
+		_acompanar(p, delta)
 
 
-func _abrir_leccion(p: PaqueteFiltro) -> void:
+func _presentar(p: PaqueteFiltro) -> void:
 	_abierta = true
-	var datos: Dictionary = LECCIONES[paso].duplicate()
-	var destino := p.destino_correcto()
-	datos["paso"] = "LECCIÓN %d DE %d" % [paso + 1, LECCIONES.size()]
-	datos["destino"] = destino
-	datos["pie"] = "PULSA LA FLECHA"
-	tarjeta_cambiada.emit(datos)
-	campos_cambiados.emit(datos["campos"])
-	gestor.guiar(destino)
+	_duda = 0.0
+	_ayudas = 0
+	if es_leccion():
+		aprendidas.append(p.destino_correcto())
+		_explicar(p, false)
+	else:
+		tarjeta_cambiada.emit(PREGUNTA)
+
+
+func _acompanar(p: PaqueteFiltro, delta: float) -> void:
+	## Ayuda por grados: primero donde mirar y solo despues la respuesta.
+	_duda += delta
+	if _ayudas == 0 and _duda >= PISTA_CASILLA:
+		_ayudas = 1
+		campos_cambiados.emit(_campos(p))
+	elif _ayudas == 1 and _duda >= PISTA_COMPLETA:
+		_explicar(p, false)
+
+
+func _explicar(p: PaqueteFiltro, fallo: bool) -> void:
+	_ayudas = 2
+	var frases := _frases(p)
+	tarjeta_cambiada.emit({
+		"texto": ("No. " if fallo else "") + frases[0], "detalle": frases[1],
+		"destino": p.destino_correcto(), "fallo": fallo,
+	})
+	campos_cambiados.emit(_campos(p))
+	gestor.guiar(p.destino_correcto())
+
+
+func _frases(p: PaqueteFiltro) -> Array[String]:
+	## Que es y por que va ahi, hablando del paquete que hay delante.
+	var que: String = ARTICULOS[p.nombre_tipo()]
+	match p.destino_correcto():
+		PaqueteFiltro.Destino.INCINERADOR:
+			return [que, "Puede llevar un virus. Quémalo, venga de donde venga."]
+		PaqueteFiltro.Destino.CUARENTENA:
+			return ["Viene DE FUERA y pide ser ADMIN", "Puede ser un intruso. Enciérralo."]
+		PaqueteFiltro.Destino.CIFRADO:
+			return [que, "Quien lo copie puede entrar. Protégelo."
+				if p.nombre_tipo() == "CERTIFICADO" else "Quien la copie puede entrar. Protégela."]
+	if ficha_completa() and p.es_admin():
+		return ["Pide ser ADMIN, pero es DE DENTRO", "Es alguien de la casa. Déjalo pasar."]
+	if ficha_completa() and not p.es_interno():
+		return ["Viene DE FUERA, pero pide lo NORMAL", "No es peligroso. Déjalo pasar."]
+	return [que, "Ni programa ni llave: puede pasar."]
+
+
+func _campos(p: PaqueteFiltro) -> Array:
+	match p.destino_correcto():
+		PaqueteFiltro.Destino.INCINERADOR, PaqueteFiltro.Destino.CIFRADO:
+			return [0]
+		PaqueteFiltro.Destino.CUARENTENA:
+			return [1, 2]
+	return [1, 2] if ficha_completa() else [0]
 
 
 func admite(p: PaqueteFiltro) -> bool:
 	## Una flecha solo cuenta con el paquete parado en la mesa. Si no, se
 	## podria acertar la leccion antes de haberla leido.
-	return p.en_mesa() and (fase == Fase.PRUEBA or _abierta)
+	return p.en_mesa() and _abierta
 
 
 func juzgado(p: PaqueteFiltro, correcto: bool) -> void:
 	if not correcto:
-		fallado.emit(p)
-		# En la prueba, la ayuda aparece despues del primer fallo.
-		gestor.guiar(p.destino_correcto())
+		_explicar(p, true)
 		return
-	_abierta = false
-	gestor.guiar(-1)
-	tarjeta_cambiada.emit({})
-	campos_cambiados.emit([])
+	_recoger()
 	paso += 1
-	if paso < total():
-		return
-	paso = 0
-	if fase == Fase.LECCION:
-		fase = Fase.AVISO_PRUEBA
-		tarjeta_cambiada.emit(AVISO_PRUEBA)
-	else:
+	if paso >= PASOS.size():
+		paso = PASOS.size() - 1
 		fase = Fase.FINAL
 		tarjeta_cambiada.emit(FINAL)
 
 
+func _recoger() -> void:
+	_abierta = false
+	gestor.guiar(-1)
+	tarjeta_cambiada.emit({})
+	campos_cambiados.emit([])
+
+
 func continuar() -> void:
 	match fase:
-		Fase.PRESENTACION:
-			fase = Fase.LECCION
-			tarjeta_cambiada.emit({})
-			campos_cambiados.emit([])
-		Fase.AVISO_PRUEBA:
-			fase = Fase.PRUEBA
+		Fase.BIENVENIDA:
+			fase = Fase.PASOS
 			tarjeta_cambiada.emit({})
 		Fase.FINAL:
 			terminar()
@@ -204,11 +231,9 @@ func terminar() -> void:
 	fase = Fase.FUERA
 	var datos := ConfigFile.new()
 	datos.load(ARCHIVO)
-	datos.set_value("tutorial", "hecho", true)
+	datos.set_value("tutorial", "version", VERSION)
 	datos.save(ARCHIVO)
-	tarjeta_cambiada.emit({})
-	campos_cambiados.emit([])
-	gestor.guiar(-1)
+	_recoger()
 	gestor.empezar_turno()
 
 

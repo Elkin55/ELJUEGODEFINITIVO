@@ -45,18 +45,18 @@ const TIPOS := {
 	"cert": ["CERTIFICADO", "Icono_Certificado"],
 	"txt": ["DOCUMENTO", "Icono_Documento"],
 	"png": ["IMAGEN", "Icono_Imagen"],
-	"html": ["PAGINA WEB", "Icono_Web"],
-	"css": ["PAGINA WEB", "Icono_Web"],
+	"html": ["PÁGINA WEB", "Icono_Web"],
+	"css": ["PÁGINA WEB", "Icono_Web"],
 	"sql": ["DATOS", "Icono_Datos"],
 	"json": ["DATOS", "Icono_Datos"],
 }
 
 ## La razon de cada salida, para ensenar la regla al fallar.
 const MOTIVOS := [
-	"VIENE DE FUERA A UN PUERTO DE ADMIN",
-	"NO CUMPLE NINGUNA ALERTA: PUEDE PASAR",
-	"LLAVES Y CERTIFICADOS SE GUARDAN CIFRADOS",
-	"UN PROGRAMA SE QUEMA, VENGA DE DONDE VENGA",
+	"Viene de fuera y pide ser ADMIN: puede ser un intruso.",
+	"No salta ninguna alerta: puede pasar.",
+	"Las llaves y los certificados se protegen.",
+	"Un programa se quema, venga de donde venga.",
 ]
 
 const ICONOS := preload("res://modelos/IconosFiltro.glb")

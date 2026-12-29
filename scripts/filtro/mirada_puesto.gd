@@ -19,17 +19,21 @@ extends Camera3D
 
 ## Adonde se vuelve la cabeza cuando el tutorial senala una salida: grados
 ## de cabeceo y giro, en el orden de PaqueteFiltro.Destino.
-const HACIA_SALIDA := [Vector2(0, 9), Vector2(4, 0), Vector2(0, -9), Vector2(-2, 0)]
+const HACIA_SALIDA := [Vector2(0, 6), Vector2(1, 0), Vector2(0, -6), Vector2(-1, 0)]
+## Durante el tutorial se mira un poco mas arriba: asi la banda de texto
+## queda por encima de los rotulos de las salidas y no los tapa.
+const CABECEO_TUTORIAL := 3.0
 
 var _base: Vector3
 var _senal := Vector2.ZERO
+var _gestor: GestorFiltro
 
 
 func _ready() -> void:
 	_base = rotation_degrees
-	var gestor := get_tree().get_first_node_in_group("gestor_filtro") as GestorFiltro
-	if gestor != null:
-		gestor.guia_cambiada.connect(func(destino: int) -> void:
+	_gestor = get_tree().get_first_node_in_group("gestor_filtro") as GestorFiltro
+	if _gestor != null:
+		_gestor.guia_cambiada.connect(func(destino: int) -> void:
 			_senal = HACIA_SALIDA[destino] if destino >= 0 else Vector2.ZERO)
 
 
@@ -41,6 +45,10 @@ func _process(delta: float) -> void:
 	var m := get_viewport().get_mouse_position()
 	var dx := clampf((m.x / v.x - 0.5) * 2.0, -1.0, 1.0)
 	var dy := clampf((m.y / v.y - 0.5) * 2.0, -1.0, 1.0)
-	var deseada := Vector3(_base.x - dy * cabeceo_maximo + _senal.x,
+	var alza := 0.0
+	if _gestor != null and _gestor.tutorial.activo():
+		alza = CABECEO_TUTORIAL
+		dy = 0.0   # con el raton abajo la banda volveria a tapar los rotulos
+	var deseada := Vector3(_base.x - dy * cabeceo_maximo + _senal.x + alza,
 		_base.y - dx * giro_maximo + _senal.y, _base.z)
 	rotation_degrees = rotation_degrees.lerp(deseada, clampf(delta * suavizado, 0.0, 1.0))
