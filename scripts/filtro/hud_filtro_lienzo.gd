@@ -89,6 +89,9 @@ func bloquear(segundos: float) -> void:
 
 # ----------------------------------------------------------------- dibujo
 func _draw() -> void:
+	if caido:
+		_caido()
+		return
 	Estilo.velo(self, size.x, 0.0, 220.0, 0.35)
 	_nivel()
 	if not practica:
@@ -99,8 +102,6 @@ func _draw() -> void:
 	_regla()
 	_aviso()
 	_tarjeta()
-	if caido:
-		_caido()
 
 
 func _creditos() -> void:
@@ -291,6 +292,13 @@ func _tarjeta() -> void:
 
 
 func _caido() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Estilo.NEGRO * Color(1, 1, 1, 0.72))
-	Estilo.centrado(self, Vector2(0, size.y * 0.40), size.x, "FIREWALL CAÍDO", 110,
-		Estilo.ROJO.lightened(0.15), fuerte)
+	## Mientras revienta la sala solo queda lo que explica por que: la
+	## integridad a cero y, si fue por un error, cual era la salida buena.
+	var caja := Rect2((size.x - 520.0) * 0.5, Y_FICHA, 520.0, ALTO_FICHA)
+	Estilo.panel(self, caja, Estilo.PANEL * Color(1, 1, 1, 0.96), Estilo.ROJO, 3)
+	Estilo.centrado(self, caja.position + Vector2(0, 14), caja.size.x, "FIREWALL CAÍDO", 62,
+		Estilo.ROJO.lightened(0.25), fuerte)
+	_integridad()
+	_aviso()
+	Estilo.ayuda(self, Vector2(size.x - MARGEN - 130, size.y - MARGEN - 30),
+		[[["ENTER"], "Saltar"]])

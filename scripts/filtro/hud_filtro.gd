@@ -36,7 +36,7 @@ func _ready() -> void:
 
 
 func _process(paso: float) -> void:
-	if aviso_restante > 0.0:
+	if aviso_restante > 0.0 and not muerto:   # el ultimo fallo se queda a la vista
 		aviso_restante -= paso
 		if aviso_restante <= 0.0:
 			lienzo.aviso = ""

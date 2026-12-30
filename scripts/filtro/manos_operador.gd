@@ -43,6 +43,7 @@ var _guia := -1
 var _reloj := 0.0
 ## Estado de cada mano: desde donde sale, adonde va y cuanto lleva.
 var _mano := {}
+var _cubierto := 0.0   ## 1 = las dos manos delante de la cara
 var _reposos := {}
 
 
@@ -118,6 +119,12 @@ func pulsar(destino: int) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
+func cubrirse() -> void:
+	## La explosion final: suelta la mesa y se protege la cara.
+	create_tween().tween_property(self, "_cubierto", 1.0, 0.16) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
 func _hundir(destino: int) -> void:
 	var boton := botones[destino]
 	var alto := _alto_boton[destino]
@@ -136,6 +143,7 @@ func _objetivo(lado: String) -> Vector3:
 	var va: float = m["va"]
 	var quieta: Vector3 = (m["casa"] as Vector3) + (m["desde"] as Vector3)
 	quieta.y += sin(_reloj * 1.7 + signo) * 0.004
+	quieta = quieta.lerp(Vector3(0.13 * signo, 1.72, 1.08), _cubierto)
 	if int(m["boton"]) < 0:
 		return quieta
 	var boton := botones[int(m["boton"])]
@@ -171,6 +179,7 @@ func _posar(lado: String) -> void:
 			_curvar("%s.0%d.%s" % [dedo, falange, lado], cierre, lado)
 	# La mano: palma abajo, nudillos al frente y un poco hacia el centro.
 	var frente := Vector3(-0.22 * signo, lerpf(-0.06, -0.34, va), -0.9).normalized()
+	frente = frente.lerp(Vector3(-0.3 * signo, 0.93, -0.1), _cubierto).normalized()
 	var pulgar := Vector3(-signo, 0.0, 0.0)
 	pulgar = (pulgar - frente * pulgar.dot(frente)).normalized()
 	var deseado := Basis(pulgar, frente, pulgar.cross(frente))

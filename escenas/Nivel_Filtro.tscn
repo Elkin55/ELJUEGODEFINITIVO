@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/filtro/manos_operador.gd" id="10_manos"]
 [ext_resource type="PackedScene" path="res://modelos/arms_rig.glb" id="11_brazos"]
 [ext_resource type="Script" path="res://scripts/filtro/tutorial_filtro.gd" id="12_tutorial"]
+[ext_resource type="Script" path="res://scripts/filtro/caida_filtro.gd" id="13_caida"]
 
 [sub_resource type="Environment" id="Entorno"]
 background_mode = 1
@@ -65,5 +66,14 @@ script = ExtResource("7_mirada")
 
 [node name="Pausa" parent="." instance=ExtResource("3_pausa")]
 
-[node name="ResultadoFiltro" type="CanvasLayer" parent="."]
+[node name="Caida" type="Node3D" parent="." node_paths=PackedStringArray("gestor", "sala", "camara", "manos", "entorno")]
+script = ExtResource("13_caida")
+gestor = NodePath("../GestorFiltro")
+sala = NodePath("../Sala")
+camara = NodePath("../CamaraPuesto")
+manos = NodePath("../Manos")
+entorno = NodePath("../Entorno")
+
+[node name="ResultadoFiltro" type="CanvasLayer" parent="." node_paths=PackedStringArray("caida")]
 script = ExtResource("8_resultado")
+caida = NodePath("../Caida")

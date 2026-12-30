@@ -313,6 +313,8 @@ func _restar_integridad(cantidad: int) -> void:
 
 
 func _contar_para_nivel() -> void:
+	if finalizado:
+		return
 	_resueltos_nivel += 1
 	if _resueltos_nivel < paquetes_por_nivel:
 		return

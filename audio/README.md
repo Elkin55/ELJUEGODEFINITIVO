@@ -9,6 +9,7 @@
 - Los tres recortes tienen fundidos de 4 ms; los golpes están normalizados a un pico de 0.85. Los OGG originales contienen Opus y se convirtieron a WAV PCM mono de 16 bits para Godot. No se reproducen las grabaciones completas ni se cargan archivos de Descargas durante el juego.
 - Los otros 23 WAV son efectos originales sintetizados con `tools/generar_sonidos.gd`: pasos sobre metal y concreto, recarga, movimiento, golpes, robot apagándose, paquetes, interfaz y tres ambientes.
 - Las apariciones en combate tienen avisos distintos: `aparicion_killer.wav` (gruñido electrónico), `aparicion_tirador.wav` (tres pitidos ascendentes) y `aparicion_tanque.wav` (alarma grave). Se activan una vez al registrar cada enemigo. Cada tipo usa su propio canal, sin interrupciones por disparos; las apariciones simultáneas del mismo tipo comparten el aviso mientras sigue sonando. Respetan la pausa, el volumen y la muerte del jugador.
+- `explosion.wav`, `explosion_final.wav` y `alarma_caida.wav` son sintéticos y los genera `tools/sonidos_caida.py`. Solo los usa la animación de derrota de la zona 01 (`scripts/filtro/caida_filtro.gd`).
 - La recarga dura 0.88 s y sigue la animación existente; el arsenal conserva su munición ilimitada.
 - Los ambientes se repiten en bucle; el límite se calcula en muestras con `get_length() * mix_rate`, independientemente de la compresión del recurso importado. El volumen de Opciones controla todo el audio; cero lo silencia. La pausa detiene ambiente y efectos del mundo, manteniendo los botones y la voz de muerte.
 
