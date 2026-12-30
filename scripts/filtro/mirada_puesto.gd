@@ -27,10 +27,16 @@ const CABECEO_TUTORIAL := 3.0
 var _base: Vector3
 var _senal := Vector2.ZERO
 var _gestor: GestorFiltro
+var _mirando: Vector3
+var _temblor := 0.0
+var _reloj := 0.0
+var _ruido := FastNoiseLite.new()
 
 
 func _ready() -> void:
 	_base = rotation_degrees
+	_mirando = _base
+	_ruido.frequency = 1.0
 	_gestor = get_tree().get_first_node_in_group("gestor_filtro") as GestorFiltro
 	if _gestor != null:
 		_gestor.guia_cambiada.connect(func(destino: int) -> void:
@@ -51,4 +57,25 @@ func _process(delta: float) -> void:
 		dy = 0.0   # con el raton abajo la banda volveria a tapar los rotulos
 	var deseada := Vector3(_base.x - dy * cabeceo_maximo + _senal.x + alza,
 		_base.y - dx * giro_maximo + _senal.y, _base.z)
-	rotation_degrees = rotation_degrees.lerp(deseada, clampf(delta * suavizado, 0.0, 1.0))
+	_mirando = _mirando.lerp(deseada, clampf(delta * suavizado, 0.0, 1.0))
+	rotation_degrees = _mirando + _sacudida(delta)
+
+
+func sacudir(fuerza: float) -> void:
+	## Se acumula: varias explosiones seguidas tiemblan mas que una.
+	_temblor = minf(1.0, _temblor + fuerza)
+
+
+func _sacudida(delta: float) -> Vector3:
+	if _temblor <= 0.0:
+		return Vector3.ZERO
+	_reloj += delta
+	_temblor = maxf(0.0, _temblor - delta * 1.3)
+	# Al cuadrado: el golpe se nota y la cola no marea. Y manda el ajuste
+	# de sacudida del jugador, que puede ser cero.
+	var opciones := get_node_or_null("/root/Opciones")
+	var ajuste: float = opciones.sacudida if opciones != null else 1.0
+	var f := _temblor * _temblor * ajuste
+	var t := _reloj * 14.0
+	return Vector3(_ruido.get_noise_2d(t, 0.0), _ruido.get_noise_2d(t, 50.0),
+		_ruido.get_noise_2d(t, 100.0) * 1.4) * 7.0 * f

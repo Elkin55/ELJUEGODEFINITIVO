@@ -17,6 +17,9 @@ extends CanvasLayer
 
 const VISTA := preload("res://escenas/VistaResultado.tscn")
 
+## El balance espera a que acabe la animacion de la caida.
+@export var caida: CaidaFiltro
+
 var gestor: GestorFiltro
 var caja: Control
 var mostrada := false
@@ -38,11 +41,11 @@ func _ready() -> void:
 		push_warning("[filtro] no hay gestor: el resultado no se mostrara")
 		return
 	gestor = lista[0]
-	gestor.firewall_caido.connect(mostrar)
+	caida.terminada.connect(mostrar)
 
 
 func _process(paso: float) -> void:
-	if not mostrada and not get_tree().paused:
+	if gestor != null and not gestor.finalizado and not get_tree().paused:
 		tiempo += paso
 
 

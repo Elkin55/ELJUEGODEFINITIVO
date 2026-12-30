@@ -3,7 +3,7 @@ extends SceneTree
 ## Prueba del modo Filtro sobre la escena real, con pulsaciones de flecha
 ## reales. Uso: godot --headless --fixed-fps 60 --path . --script res://tests/probar_filtro.gd
 ## Comprueba: la regla, las cuatro salidas, el bloqueo por error, el
-## tutorial, las manos, el escape, la subida de nivel, la pantalla de resultado y el reintento.
+## tutorial, las manos, el escape, la subida de nivel, la animacion de la caida, la pantalla de resultado y el reintento.
 
 const TECLAS := [KEY_LEFT, KEY_UP, KEY_RIGHT, KEY_DOWN]
 
@@ -190,6 +190,22 @@ func _correr() -> void:
 			break
 		await process_frame
 	await process_frame
+	var caida: Node = current_scene.get_node("Caida")
+	_ver(caida.activa and not paused and get_first_node_in_group("resultado_partida") == null
+		and caida.servidores.size() == 10, "al caer empieza la animacion, sin resultado todavia")
+	var perdidos: int = g.escapados
+	paused = true
+	var parada: float = caida.reloj
+	for i in range(30):
+		await process_frame
+	_ver(is_equal_approx(caida.reloj, parada), "la pausa congela la animacion")
+	paused = false
+	for i in range(600):
+		if paused:
+			break
+		await process_frame
+	_ver(caida.servidores.is_empty() and caida.reloj >= caida.FIN and g.escapados == perdidos,
+		"revientan los diez servidores (%.2f s) y ya no cuentan mas fallos" % caida.reloj)
 	var fin: Node = get_first_node_in_group("resultado_partida")
 	_ver(g.finalizado and paused and fin != null and fin.caja.visible, "al caer sale el resultado y pausa")
 	var viejo := g.get_instance_id()
@@ -203,13 +219,34 @@ func _correr() -> void:
 	_ver(nuevo != null and nuevo.get_instance_id() != viejo and not paused
 		and nuevo.integridad == nuevo.integridad_maxima and not nuevo.tutorial.activo(),
 		"R reinicia el intento limpio y sin repetir el tutorial")
+	_ver(current_scene.find_child("Racks", true, false).visible, "la sala vuelve entera")
+
+	# Segunda caida, saltada con ENTER.
+	nuevo.integridad = 1
+	nuevo._restar_integridad(5)
+	caida = current_scene.get_node("Caida")
+	await _pulsar(KEY_ENTER)
+	_ver(caida.activa and not paused, "una pulsacion inmediata no la salta sin querer")
+	for i in range(40):
+		await process_frame
+	await _pulsar(KEY_ENTER)
+	_ver(paused and caida.servidores.is_empty() and caida.reloj < 1.5
+		and get_first_node_in_group("resultado_partida") != null, "ENTER la salta y sale el resultado")
+	var saltado := nuevo.get_instance_id()
+	await _pulsar(KEY_T)
+	for i in range(400):
+		await process_frame
+		nuevo = get_first_node_in_group("gestor_filtro")
+		if nuevo != null and nuevo.get_instance_id() != saltado and nuevo.tutorial.activo():
+			break
+	_ver(nuevo.tutorial.activo() and not paused, "la T del resultado reintenta con tutorial")
+	await _pulsar(KEY_TAB)
+	_ver(not nuevo.tutorial.activo(), "TAB lo salta")
 	await _pulsar(KEY_T)
 	for i in range(10):
 		await process_frame
 	nuevo = get_first_node_in_group("gestor_filtro")
-	_ver(nuevo.tutorial.activo(), "la T vuelve a abrir el tutorial")
-	await _pulsar(KEY_TAB)
-	_ver(not nuevo.tutorial.activo(), "TAB lo salta")
+	_ver(nuevo.tutorial.activo(), "la T en el nivel 1 vuelve a abrir el tutorial")
 
 	print("RESULTADO: %d/%d" % [total - fallos, total])
 	quit(1 if fallos > 0 else 0)
